@@ -92,7 +92,7 @@ test('panel address: batch 21 UI sources, login requirement and English labels',
   const appSource = fs.readFileSync(path.join(root, 'src', 'static', 'app.js'), 'utf8');
   const i18nSource = fs.readFileSync(path.join(root, 'src', 'static', 'i18n.js'), 'utf8');
   const indexHtml = fs.readFileSync(path.join(root, 'src', 'static', 'index.html'), 'utf8');
-  assert.ok(indexHtml.includes('assets/app.js?v=23') && indexHtml.includes('assets/i18n.js?v=21'), 'batch 23 assets are cache-busted');
+  assert.ok(indexHtml.includes('assets/app.js?v=24') && indexHtml.includes('assets/i18n.js?v=22'), 'batch 24 assets are cache-busted');
 
   // Access page: description sentences and the automatic-SSL tool row are gone.
   const accessStart = appSource.indexOf('function renderAccess(data)');
@@ -102,7 +102,7 @@ test('panel address: batch 21 UI sources, login requirement and English labels',
   assert.equal(accessSource.includes('page-desc'), false, 'Access page description is removed');
   assert.equal(accessSource.includes('آدرس عمومی سرور برای ساخت لینک ورود پنل'), false, 'first description sentence is removed');
   assert.equal(accessSource.includes('برای IP گواهی خودکار صادر نمی‌شود'), false, 'IP certificate sentence is removed');
-  assert.equal(accessSource.includes('<dt>ابزار SSL خودکار</dt>'), false, 'automatic SSL tool row is removed from the KV card');
+  assert.equal(accessSource.includes('<dt>ابزار SSL</dt>'), false, 'SSL tool row is removed from the KV card');
   assert.ok(accessSource.includes('دامنه، IP و HTTPS</div>'), 'Access card title is "دامنه، IP و HTTPS"');
   assert.equal(accessSource.includes('دامنه، IP و HTTPS خودکار'), false, 'automatic is removed from the Access card title');
   assert.ok(accessSource.includes('<dt>مسیر محرمانهٔ پنل</dt>') && accessSource.includes('<dt>پورت پنل</dt>'), 'secret path and port rows remain');
@@ -157,7 +157,7 @@ test('panel address: batch 21 UI sources, login requirement and English labels',
   // exact English dictionary entries requested in batch 21
   const exact = {
     'دامنه، IP و HTTPS': 'Domain, IP and HTTPS',
-    'دامنه با HTTPS خودکار': 'Domain with automatic HTTPS',
+    'دامنه با HTTPS': 'Domain with HTTPS',
     'دامنه (بدون SSL)': 'Domain (no SSL)',
     'آی‌پی سرور': 'Server IP',
     'تغییر پورت یا مسیر پنل': 'Panel port or path changed',
@@ -168,8 +168,8 @@ test('panel address: batch 21 UI sources, login requirement and English labels',
     'پورت پنل باید عددی بین ۱ تا ۶۵۵۳۵ (به‌جز ۸۰ و ۴۴۳) باشد.': 'Panel port must be a number between 1 and 65535 (excluding 80 and 443).',
     'پورت پنل باید عددی بین ۱ تا ۶۵۵۳۵ (به‌جز ۸۰) باشد.': 'Panel port must be a number between 1 and 65535 (excluding 80).',
     'پورت پنل نمی‌تواند با پورت داخلی شنود پنل یکسان باشد.': 'The panel port cannot be the same as the internal panel listen port.',
-    'برای غیرفعال‌سازی HTTPS خودکار، ابتدا پورت پنل را در بخش تنظیمات به پورتی غیر از ۸۰ و ۴۴۳ تغییر دهید.': 'To disable automatic HTTPS, first change the panel port in Settings to a port other than 80 or 443.',
-    'با فعال‌بودن HTTPS خودکار، ورود با IP غیرفعال است و ورود فقط از طریق دامنه انجام می‌شود.': 'With automatic HTTPS enabled, IP sign-in is disabled and you can only sign in through the domain.',
+    'برای غیرفعال‌سازی HTTPS، ابتدا پورت پنل را در بخش تنظیمات به پورتی غیر از ۸۰ و ۴۴۳ تغییر دهید.': 'To disable HTTPS, first change the panel port in Settings to a port other than 80 or 443.',
+    'با فعال‌بودن HTTPS، ورود با IP غیرفعال است و ورود فقط از طریق دامنه انجام می‌شود.': 'With HTTPS enabled, IP sign-in is disabled and you can only sign in through the domain.',
     'برای تغییر پورت و مسیر به بخش تنظیمات بروید': 'To change the port or path, go to Settings',
     'نام کاربری را وارد کنید.': 'Enter the username.',
   };
@@ -198,8 +198,8 @@ test('panel address: batch 21 UI sources, login requirement and English labels',
   assert.equal(submitAccessSource.includes('httpsPort'), false, 'submitAccessForm no longer submits an HTTPS port');
   assert.ok(appSource.includes('const httpsExample = `https://دامنه${panelPort !== 443 ? `:${panelPort}` : \'\'}'), 'the access guide reflects the unified panel port');
   assert.ok(appSource.includes('const sslActive = Boolean(data.sslActive);') && appSource.includes('panelPortHint') && appSource.includes('panelAddressNote'), 'Settings knows whether HTTPS fronts the unified panel port');
-  assert.equal(appSource.includes('پورت HTTPS خودکار'), false, 'the old automatic HTTPS port field copy is gone');
-  assert.equal(i18nSource.includes('"پورت HTTPS خودکار"'), false, 'stale automatic HTTPS port translation is gone');
+  assert.equal(appSource.includes('پورت HTTPS'), false, 'the old HTTPS port field copy is gone');
+  assert.equal(i18nSource.includes('"پورت HTTPS"'), false, 'stale HTTPS port translation is gone');
 });
 
 test('panel address: validation, conflicts, RBAC and no_changes', async (t) => {
@@ -302,7 +302,7 @@ test('panel address: path change hands the session cookie over and persists', as
   assert.equal(meta.basePath, '/pg-newpath');
   const page = await httpGet(`${env.baseUrl}/pg-newpath/`);
   assert.equal(page.status, 200);
-  assert.ok(page.text.includes('assets/app.js?v=23'), 'new path serves the panel shell');
+  assert.ok(page.text.includes('assets/app.js?v=24'), 'new path serves the panel shell');
 
   // The existing session (same cookie token) keeps working on the new path.
   client.basePath = '/pg-newpath';
@@ -565,7 +565,7 @@ test('panel address: SSL-active port change reapplies the helper on the unified 
   assert.equal((await owner.api('GET', '/api/auth/me')).status, 200);
   assert.equal((await httpGet(`${env.baseUrl}/pg-sslpath/`)).status, 200);
 
-  // Port 443 is a valid unified HTTPS port while automatic HTTPS is active.
+  // Port 443 is a valid unified HTTPS port while HTTPS is active.
   const res443 = await owner.api('PUT', '/api/settings/panel/address', { body: { panelPort: 443 } });
   assert.equal(res443.status, 200, JSON.stringify(res443.data));
   assert.deepEqual(sslCalls[1], ['apply', 'panel.example.com', String(internalPort), '443']);

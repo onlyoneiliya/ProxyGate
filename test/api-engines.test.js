@@ -678,7 +678,7 @@ test('api: Telegram bot settings, connection test and access/SSL configuration',
   assert.equal(initialAccess.data.access.shareHost, '203.0.113.10');
   assert.deepEqual(initialAccess.data.access.loginUrls.map((u) => u.url), [`http://203.0.113.10:${publicPort}/pg-testpanel/`]);
 
-  // --- Enable automatic HTTPS for a domain. The public panel port is shared with
+  // --- Enable HTTPS for a domain. The public panel port is shared with
   // Caddy (it takes over the unified port) while Node moves to a loopback port.
   const withSsl = await owner.api('PUT', '/api/settings/access', { body: { domain: 'Panel.Example.com', sslEnabled: true, loginMode: 'both' } });
   assert.equal(withSsl.status, 200, JSON.stringify(withSsl.data));

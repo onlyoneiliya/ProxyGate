@@ -28,14 +28,14 @@ function normalizeLoginMode(value, { strict = false, fallback = 'both' } = {}) {
   return coerceLoginMode(fallback);
 }
 
-/** True when automatic HTTPS is configured for a domain (public access is HTTPS-only). */
+/** True when HTTPS is configured for a domain (public access is HTTPS-only). */
 function sslActive(settings) {
   if (!settings || typeof settings !== 'object') return false;
   return Boolean(settings.domain && settings.sslEnabled);
 }
 
 /**
- * Login mode that is actually enforced. When automatic HTTPS is active the
+ * Login mode that is actually enforced. When HTTPS is active the
  * panel is reachable through the domain only, so IP sign-in is disabled.
  */
 function effectiveLoginMode(settings) {
@@ -66,14 +66,14 @@ function normalizeAccessInput(input, { loginModeExplicit } = {}) {
   }
   const sslEnabled = Boolean(input.sslEnabled);
   if (sslEnabled && !domain) {
-    throw new HttpError(400, 'برای فعال‌سازی SSL خودکار ابتدا دامنه را وارد کنید. گواهی خودکار برای IP صادر نمی‌شود.', 'domain_required');
+    throw new HttpError(400, 'برای فعال‌سازی SSL ابتدا دامنه را وارد کنید. برای IP گواهی صادر نمی‌شود.', 'domain_required');
   }
   const explicit = loginModeExplicit !== undefined
     ? Boolean(loginModeExplicit)
     : (input.loginMode !== undefined && input.loginMode !== null && input.loginMode !== '');
   let loginMode = normalizeLoginMode(input.loginMode, { strict: explicit });
   if (sslEnabled) {
-    // With automatic HTTPS the panel is served through Caddy on the domain
+    // With HTTPS the panel is served through Caddy on the domain
     // only; IP login is disabled completely, regardless of the requested mode.
     loginMode = 'domain';
   } else {
@@ -109,7 +109,7 @@ function buildLoginUrls(settings) {
       urls.push({
         type: 'domain',
         scheme: 'https',
-        label: 'دامنه با HTTPS خودکار',
+        label: 'دامنه با HTTPS',
         url: `https://${settings.domain}${portSuffix(port, 'https')}${base}/`,
       });
     } else if (settings.domain) {
@@ -153,11 +153,11 @@ function accessSettingsView(settings, { sslHelperAvailable = false } = {}) {
 function runSslHelper(helper, args, { logger = console, timeoutMs = 60000 } = {}) {
   return new Promise((resolve, reject) => {
     if (!helper) {
-      reject(new HttpError(400, 'ابزار SSL خودکار روی این سرور پیکربندی نشده است. نصب‌کننده را اجرا کنید یا PROXYGATE_SSL_HELPER را تنظیم کنید.', 'ssl_helper_unavailable'));
+      reject(new HttpError(400, 'ابزار SSL روی این سرور پیکربندی نشده است. نصب‌کننده را اجرا کنید یا PROXYGATE_SSL_HELPER را تنظیم کنید.', 'ssl_helper_unavailable'));
       return;
     }
     if (!fs.existsSync(helper)) {
-      reject(new HttpError(400, 'ابزار SSL خودکار (proxygate-ssl) روی این سرور نصب نشده است. برای فعال‌سازی HTTPS، نصب‌کننده را اجرا کنید.', 'ssl_helper_unavailable'));
+      reject(new HttpError(400, 'ابزار SSL (proxygate-ssl) روی این سرور نصب نشده است. برای فعال‌سازی HTTPS، نصب‌کننده را اجرا کنید.', 'ssl_helper_unavailable'));
       return;
     }
     const isRoot = typeof process.getuid === 'function' && process.getuid() === 0;

@@ -881,7 +881,7 @@ test('state: batch 22 migration unifies the public panel port and disables IP lo
   assert.equal(badLegacy.settings.internalPanelPort, DEFAULT_INTERNAL_PANEL_PORT);
   assert.equal(badLegacy.settings.loginMode, 'domain');
 
-  // Any stored login mode is overridden to domain-only while automatic HTTPS is enabled.
+  // Any stored login mode is overridden to domain-only while HTTPS is enabled.
   const forced = createInitialState({
     passwordHash: hashPassword('x'.repeat(10)),
     basePath: '/pg-forced',
@@ -1026,7 +1026,7 @@ test('ssl: access validation, unified panel port and login URL builder', () => {
   assert.equal(effectiveLoginMode({ domain: '', publicIp: '203.0.113.10', sslEnabled: false, loginMode: 'domain' }), 'both');
   assert.equal(effectiveLoginMode({ domain: 'panel.example.com', publicIp: '', sslEnabled: false, loginMode: 'ip' }), 'both');
 
-  // Automatic HTTPS: only the domain link, on the unified public panel port.
+  // HTTPS: only the domain link, on the unified public panel port.
   const withSsl = buildLoginUrls({ basePath: '/pg-abc', panelPort: 8080, domain: 'panel.example.com', publicIp: '203.0.113.10', sslEnabled: true, loginMode: 'both' });
   assert.deepEqual(withSsl.map((u) => u.url), ['https://panel.example.com:8080/pg-abc/']);
   assert.deepEqual(withSsl.map((u) => u.type), ['domain']);
@@ -1386,7 +1386,7 @@ test('i18n: bilingual translator covers Persian UI text, placeholders and langua
     'نام کاربری': 'Username',
     'رمز عبور': 'Password',
     'نام کاربری را وارد کنید.': 'Enter the username.',
-    'دامنه با HTTPS خودکار': 'Domain with automatic HTTPS',
+    'دامنه با HTTPS': 'Domain with HTTPS',
     'دامنه (بدون SSL)': 'Domain (no SSL)',
     'تغییر پورت یا مسیر پنل': 'Panel port or path changed',
     'پورت پنل': 'Panel port',
@@ -1477,17 +1477,17 @@ test('i18n: bilingual translator covers Persian UI text, placeholders and langua
     'راهنمای ساخت و اتصال دامنه': 'Domain setup and connection guide',
     'پس از ذخیره، ورود به پنل را از این لینک آزمایش کنید:': 'After saving, test signing in to the panel via this link:',
     'کمی صبر کنید تا رکورد DNS منتشر شود (معمولاً چند دقیقه تا چند ساعت طول می‌کشد).': 'Wait a little for the DNS record to propagate (usually a few minutes to a few hours).',
-    'در فرم روبه‌رو، دامنه را در کادر «دامنهٔ پنل» وارد کنید، در صورت تمایل HTTPS خودکار را فعال کنید و ذخیره بزنید.': 'In the form, enter the domain in the "Panel domain" field, enable automatic HTTPS if you want, and save.',
+    'در فرم روبه‌رو، دامنه را در کادر «دامنهٔ پنل» وارد کنید، در صورت تمایل HTTPS را فعال کنید و ذخیره بزنید.': 'In the form, enter the domain in the "Panel domain" field, enable HTTPS if you want, and save.',
     'دامنه باید به IP سرور اشاره کند. اعمال تنظیمات SSL ممکن است چند ثانیه طول بکشد. با فعال‌بودن SSL، ورود با IP غیرفعال می‌شود، پنل فقط از طریق دامنه روی همین پورت پنل در دسترس است و لینک‌های اتصال اینباندها هم از دامنه استفاده می‌کنند.': 'The domain must point to the server IP. Applying SSL settings may take a few seconds. With SSL enabled, IP sign-in is disabled, the panel is only available through the domain on this same panel port, and inbound connection links also use the domain.',
-    '— گواهی Let\'s Encrypt به‌صورت خودکار صادر و تمدید می‌شود و پنل از طریق HTTPS روی پورت پنل در دسترس قرار می‌گیرد.': '— a Let\'s Encrypt certificate is issued and renewed automatically and the panel becomes available over HTTPS on the panel port.',
-    'برای لینک ورود با IP (وقتی HTTPS خودکار غیرفعال است) و لینک‌های اتصال اینباندها (وقتی دامنه تنظیم نشده) استفاده می‌شود. IPv4 یا IPv6 معتبر وارد کنید.': 'Used for the IP login link (when automatic HTTPS is disabled) and inbound connection links (when no domain is set). Enter a valid IPv4 or IPv6.',
-    'با فعال‌بودن HTTPS خودکار، ورود با IP غیرفعال است و ورود فقط از طریق دامنه انجام می‌شود.': 'With automatic HTTPS enabled, IP sign-in is disabled and you can only sign in through the domain.',
+    '— گواهی Let\'s Encrypt صادر و تمدید می‌شود و پنل از طریق HTTPS روی پورت پنل در دسترس قرار می‌گیرد.': '— a Let\'s Encrypt certificate is issued and renewed and the panel becomes available over HTTPS on the panel port.',
+    'برای لینک ورود با IP (وقتی HTTPS غیرفعال است) و لینک‌های اتصال اینباندها (وقتی دامنه تنظیم نشده) استفاده می‌شود. IPv4 یا IPv6 معتبر وارد کنید.': 'Used for the IP login link (when HTTPS is disabled) and inbound connection links (when no domain is set). Enter a valid IPv4 or IPv6.',
+    'با فعال‌بودن HTTPS، ورود با IP غیرفعال است و ورود فقط از طریق دامنه انجام می‌شود.': 'With HTTPS enabled, IP sign-in is disabled and you can only sign in through the domain.',
     'پورت پنل باید عددی بین ۱ تا ۶۵۵۳۵ (به‌جز ۸۰) باشد.': 'Panel port must be a number between 1 and 65535 (excluding 80).',
     'پورت پنل نمی‌تواند با پورت داخلی شنود پنل یکسان باشد.': 'The panel port cannot be the same as the internal panel listen port.',
-    'عددی بین ۱ تا ۶۵۵۳۵ (به‌جز ۸۰). با فعال‌بودن HTTPS خودکار، پنل روی همین پورت از طریق دامنه با HTTPS سرو می‌شود و نباید با پورت اینباندها یکی باشد.': 'A number between 1 and 65535 (excluding 80). While automatic HTTPS is active, the panel is served over HTTPS through the domain on this same port, and it must not match any inbound port.',
+    'عددی بین ۱ تا ۶۵۵۳۵ (به‌جز ۸۰). با فعال‌بودن HTTPS، پنل روی همین پورت از طریق دامنه با HTTPS سرو می‌شود و نباید با پورت اینباندها یکی باشد.': 'A number between 1 and 65535 (excluding 80). While HTTPS is active, the panel is served over HTTPS through the domain on this same port, and it must not match any inbound port.',
     'عددی بین ۱ تا ۶۵۵۳۵ (به‌جز ۸۰ و ۴۴۳). این پورت برای دسترسی با دامنه و IP (HTTP) یکسان است و نباید با پورت اینباندها یکی باشد.': 'A number between 1 and 65535 (excluding 80 and 443). The same port is used for domain and IP access over HTTP, and it must not match any inbound port.',
-    'این پورت برای دامنه و IP یکسان است. با فعال‌بودن HTTPS خودکار، پیکربندی Caddy هم به‌روزرسانی می‌شود، ورود با IP غیرفعال است و پنل فقط از طریق دامنه روی همین پورت در دسترس خواهد بود. اگر پنل را از طریق دامنه باز کرده‌اید، پس از ذخیره به نشانی جدید هدایت می‌شوید.': 'This port is shared by domain and IP access. While automatic HTTPS is active, the Caddy configuration is updated too, IP sign-in is disabled and the panel is only available through the domain on this same port. If you opened the panel through the domain, you are redirected to the new address after saving.',
-    'برای غیرفعال‌سازی HTTPS خودکار، ابتدا پورت پنل را در بخش تنظیمات به پورتی غیر از ۸۰ و ۴۴۳ تغییر دهید.': 'To disable automatic HTTPS, first change the panel port in Settings to a port other than 80 or 443.',
+    'این پورت برای دامنه و IP یکسان است. با فعال‌بودن HTTPS، پیکربندی Caddy هم به‌روزرسانی می‌شود، ورود با IP غیرفعال است و پنل فقط از طریق دامنه روی همین پورت در دسترس خواهد بود. اگر پنل را از طریق دامنه باز کرده‌اید، پس از ذخیره به نشانی جدید هدایت می‌شوید.': 'This port is shared by domain and IP access. While HTTPS is active, the Caddy configuration is updated too, IP sign-in is disabled and the panel is only available through the domain on this same port. If you opened the panel through the domain, you are redirected to the new address after saving.',
+    'برای غیرفعال‌سازی HTTPS، ابتدا پورت پنل را در بخش تنظیمات به پورتی غیر از ۸۰ و ۴۴۳ تغییر دهید.': 'To disable HTTPS, first change the panel port in Settings to a port other than 80 or 443.',
   };
   for (const [fa, en] of Object.entries(exact)) {
     assert.equal(i18n.translate(fa), en, fa);
@@ -1852,7 +1852,7 @@ test('i18n: bilingual translator covers Persian UI text, placeholders and langua
   // Batch 22: one unified public panel port; HTTPS disables IP sign-in completely
   // (its cache-busts are superseded by batch 23 below).
   // Batch 23: login/activation UI + removed inbounds page description.
-  assert.ok(indexHtml.includes('assets/styles.css?v=19') && indexHtml.includes('assets/app.js?v=23') && indexHtml.includes('assets/i18n.js?v=21'), 'batch 23 cache-busts app and i18n');
+  assert.ok(indexHtml.includes('assets/styles.css?v=19') && indexHtml.includes('assets/app.js?v=24') && indexHtml.includes('assets/i18n.js?v=22'), 'batch 24 cache-busts app and i18n');
   assert.equal(appSource.includes('id="a-https-port"'), false, 'the separate HTTPS port field is removed from the access form');
   assert.equal(appSource.includes("form.querySelector('#a-https-port')"), false, 'submitAccessForm no longer reads an HTTPS port');
   assert.ok(appSource.includes('httpsExample') && appSource.includes('panelPort !== 443'), 'the access guide example reflects the unified panel port');

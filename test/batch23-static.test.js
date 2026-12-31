@@ -40,7 +40,7 @@ test('batch 23 UI: activation form, login refactor and removed inbounds descript
   assert.equal(appSource.includes('Inbounds are only for ports, protocols and tunnels'), false);
   assert.ok(appSource.includes('این اینباند فقط نقش کانتینر و تانل را دارد'), 'inbound modal note is kept');
 
-  assert.ok(indexHtml.includes('assets/styles.css?v=19') && indexHtml.includes('assets/i18n.js?v=21') && indexHtml.includes('assets/app.js?v=23'), 'batch 23 cache-busts are in place');
+  assert.ok(indexHtml.includes('assets/styles.css?v=19') && indexHtml.includes('assets/i18n.js?v=22') && indexHtml.includes('assets/app.js?v=24'), 'batch 24 cache-busts are in place');
 
   // The bilingual dictionary covers the new activation/login strings.
   for (const [fa, en] of [
@@ -81,7 +81,7 @@ test('batch 23 manager CLI and installer: activation-first flow, wrapper and sel
   // Installer: prompt order is login method -> port -> domain -> public IP -> base path.
   const accessPrompt = install.indexOf('روش ورود به پنل را انتخاب کنید:');
   const portPrompt = install.indexOf('پورت پنل (برای ورود به پنل وب)');
-  const domainPrompt = install.indexOf('دامنهٔ پنل برای HTTPS خودکار (مثلاً panel.example.com)');
+  const domainPrompt = install.indexOf('دامنهٔ پنل برای HTTPS (مثلاً panel.example.com)');
   const ipPrompt = install.indexOf('آی‌پی عمومی سرور (برای لینک ورود و اینباندها): ');
   const basePrompt = install.indexOf('مسیر مخفی پنل (خالی = تولید تصادفی مثل');
   assert.ok(accessPrompt > 0 && portPrompt > accessPrompt, 'login method (HTTPS vs IP) is asked before the panel port');
@@ -118,7 +118,7 @@ test('batch 23 docs: English README with install script, update command and at m
   assert.ok(persian <= 5, `README is English (found ${persian} Persian characters)`);
   assert.ok(readme.includes('# ProxyGate'), 'README has the project title');
   assert.ok(readme.includes('git clone https://github.com/onlyoneiliya/ProxyGate.git'), 'README shows how to fetch the repo');
-  assert.ok(readme.includes('sudo bash scripts/install.sh'), 'README includes the install script command');
+  assert.ok(readme.includes('sudo bash scripts/install-https.sh') && readme.includes('sudo bash scripts/install-ip.sh'), 'README includes both separate install script commands');
   assert.ok(readme.includes('sudo proxygate update'), 'README documents the self-update command');
   assert.ok(readme.includes('sudo proxygate activation-code'), 'README documents activation code regeneration');
   assert.ok(readme.includes('activation code'), 'README explains the install activation code flow');

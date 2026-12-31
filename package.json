@@ -1,8 +1,8 @@
 {
   "name": "proxygate",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
-  "description": "ProxyGate - self-hosted panel for SOCKS5 and MTProto proxies with tunnel chaining, automatic HTTPS, encrypted backups and a Telegram bot.",
+  "description": "ProxyGate - self-hosted panel for SOCKS5 and MTProto proxies with tunnel chaining, HTTPS, encrypted backups and a Telegram bot.",
   "main": "src/cli.js",
   "bin": {
     "proxygate": "src/cli.js"

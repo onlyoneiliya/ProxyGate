@@ -4,11 +4,10 @@
 # -----------------------------------------------------------------------------
 # Runs as root (directly from a root shell or through the narrow sudoers rule
 # installed by scripts/install.sh) and manages a single Caddy site block for
-# the panel so that Let's Encrypt certificates are issued and renewed
-# automatically.
+# the panel so that Let's Encrypt certificates are issued and renewed.
 #
 #   proxygate-ssl apply <domain> <port> [https-port]   Caddyfile را برای دامنه بازنویسی و بارگذاری می‌کند
-#   proxygate-ssl disable                              HTTPS خودکار را خاموش و سرویس Caddy را متوقف می‌کند
+#   proxygate-ssl disable                              HTTPS را خاموش و سرویس Caddy را متوقف می‌کند
 #   proxygate-ssl status                               وضعیت فعلی را نمایش می‌دهد
 #
 # Environment overrides (mainly for testing / unusual layouts):
@@ -29,8 +28,8 @@ err() { printf 'خطا: %s\n' "$*" >&2; }
 usage() {
   cat <<'EOF'
 استفاده:
-  proxygate-ssl apply <domain> <port> [https-port]   فعال‌سازی HTTPS خودکار برای دامنه (Caddy + Let's Encrypt)
-  proxygate-ssl disable                              غیرفعال‌سازی HTTPS خودکار و توقف سرویس Caddy
+  proxygate-ssl apply <domain> <port> [https-port]   فعال‌سازی HTTPS برای دامنه (Caddy + Let's Encrypt)
+  proxygate-ssl disable                              غیرفعال‌سازی HTTPS و توقف سرویس Caddy
   proxygate-ssl status                               نمایش وضعیت پیکربندی و سرویس Caddy
 
   https-port پیش‌فرض ۴۴۳ است. اگر پورت ۴۴۳ اشغال است، پورت آزاد دیگری (مثلاً ۹۴۴۳) بدهید؛
@@ -228,7 +227,7 @@ cmd_apply() {
   if [[ "$https_port" == "443" ]]; then
     content="${MARKER_PREFIX} — do not edit manually.
 # Applied at ${stamp} for ${domain} -> 127.0.0.1:${port}
-# Automatic HTTPS (Let's Encrypt) and certificate renewal are handled by Caddy.
+# HTTPS (Let's Encrypt) and certificate renewal are handled by Caddy.
 ${domain} {
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:${port}
@@ -236,7 +235,7 @@ ${domain} {
   else
     content="${MARKER_PREFIX} — do not edit manually.
 # Applied at ${stamp} for ${domain} -> https://${domain}:${https_port} -> 127.0.0.1:${port}
-# Automatic HTTPS (Let's Encrypt) and certificate renewal are handled by Caddy.
+# HTTPS (Let's Encrypt) and certificate renewal are handled by Caddy.
 {
 	https_port ${https_port}
 	auto_https disable_redirects
@@ -273,10 +272,10 @@ http://${domain} {
   fi
 
   if [[ "$https_port" == "443" ]]; then
-    say "✅ HTTPS خودکار برای دامنهٔ ${domain} فعال شد."
+    say "✅ HTTPS برای دامنهٔ ${domain} فعال شد."
     say "   Caddy ترافیک HTTPS پورت ۴۴۳ را به پنل روی 127.0.0.1:${port} هدایت می‌کند."
   else
-    say "✅ HTTPS خودکار برای دامنهٔ ${domain} روی پورت ${https_port} فعال شد."
+    say "✅ HTTPS برای دامنهٔ ${domain} روی پورت ${https_port} فعال شد."
     say "   Caddy ترافیک HTTPS پورت ${https_port} را به پنل روی 127.0.0.1:${port} هدایت می‌کند و HTTP پورت ۸۰ را به HTTPS همان پورت ریدایرکت می‌کند."
   fi
   say "   مطمئن شوید رکورد DNS دامنه به این سرور اشاره می‌کند و پورت ۸۰ و پورت HTTPS در فایروال باز هستند."
@@ -286,7 +285,7 @@ cmd_disable() {
   local caddy backup tmp content stamp
   caddy="$(resolve_caddy || true)"
   stamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  content="${MARKER_PREFIX} — automatic HTTPS disabled at ${stamp}.
+  content="${MARKER_PREFIX} — HTTPS disabled at ${stamp}.
 # ProxyGate no longer proxies any domain through Caddy."
   tmp="$(stage_caddyfile "$content")"
 
@@ -307,7 +306,7 @@ cmd_disable() {
   if [[ -n "$backup" ]]; then
     say "نسخهٔ پشتیبان Caddyfile قبلی: ${backup}"
   fi
-  say "✅ HTTPS خودکار غیرفعال شد و سرویس ${CADDY_SERVICE} متوقف گردید."
+  say "✅ HTTPS غیرفعال شد و سرویس ${CADDY_SERVICE} متوقف گردید."
   say "   پنل همچنان از طریق IP و پورت داخلی خود در دسترس است."
 }
 

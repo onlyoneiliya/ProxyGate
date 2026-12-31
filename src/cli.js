@@ -46,7 +46,7 @@ function printHelp() {
     '  --base-path </path>     مسیر مخفی پنل (پیش‌فرض: تولید تصادفی /pg-xxxxxxxxxxxxxxxx)',
     '  --public-ip <ip>        IP عمومی سرور برای لینک ورود',
     '  --domain <name>         دامنه پنل؛ مثلاً panel.example.com',
-    '  --ssl                   فعال‌سازی HTTPS خودکار برای دامنه (نیازمند نصب Caddy و ابزار proxygate-ssl)',
+    '  --ssl                   فعال‌سازی HTTPS برای دامنه (نیازمند نصب Caddy و ابزار proxygate-ssl)',
     '  --force                 بازنویسی فایل وضعیت موجود (با احتیاط)',
     '  --force-base-path       هنگام بازنویسی، مسیر جدید تولید شود',
     '',
@@ -210,7 +210,7 @@ async function cmdInit(args) {
     throw new Error(`آی‌پی عمومی معتبر نیست: ${err.message}`);
   }
   const sslEnabled = Boolean(args.ssl);
-  if (sslEnabled && !domain) throw new Error('برای فعال‌سازی SSL خودکار باید دامنه (--domain) وارد کنید.');
+  if (sslEnabled && !domain) throw new Error('برای فعال‌سازی SSL باید دامنه (--domain) وارد کنید.');
 
   // Initial login method: HTTPS always means domain-only; otherwise the
   // installer/CLI can choose domain, IP or both. Defaults stay compatible.
@@ -264,8 +264,8 @@ async function cmdInit(args) {
     lines.push(
       '',
       sslEnabled
-        ? 'برای اعمال HTTPS خودکار، پس از نصب Caddy و ابزار proxygate-ssl پنل را اجرا کرده و در بخش «دسترسی و دامنه» یک‌بار ذخیره کنید.'
-        : 'برای فعال‌سازی HTTPS خودکار، دامنه را در بخش «دسترسی و دامنه» تنظیم کنید (نیازمند Caddy).',
+        ? 'برای اعمال HTTPS، پس از نصب Caddy و ابزار proxygate-ssl پنل را اجرا کرده و در بخش «دسترسی و دامنه» یک‌بار ذخیره کنید.'
+        : 'برای فعال‌سازی HTTPS، دامنه را در بخش «دسترسی و دامنه» تنظیم کنید (نیازمند Caddy).',
       'رمز عبور مدیر اصلی فقط به‌صورت هش ذخیره شده است؛ آن را در جای امن نگه دارید.',
     );
   }
@@ -387,7 +387,7 @@ async function cmdInfo() {
     `مسیر مخفی پنل: ${state.settings.basePath}/`,
     `دامنه: ${state.settings.domain || '—'}`,
     `IP عمومی: ${state.settings.publicIp || '—'}`,
-    `SSL خودکار: ${state.settings.sslEnabled ? 'فعال' : 'غیرفعال'}`,
+    `SSL: ${state.settings.sslEnabled ? 'فعال' : 'غیرفعال'}`,
     `روش ورود: ${loginModeLabel}`,
     ...ownerLines,
     `تعداد اینباندها: ${state.inbounds.length}`,

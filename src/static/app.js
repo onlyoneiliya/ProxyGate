@@ -127,7 +127,7 @@
     { id: 'users', label: 'مدیران', icon: 'users', perm: 'users.read', title: 'مدیران پنل', sub: 'مدیریت مدیران فرعی پنل' },
     { id: 'telegram', label: 'ربات تلگرام', icon: 'send', perm: 'telegram.read', title: 'ربات تلگرام', sub: 'مدیریت ربات برای بکاپ، بازیابی و ساخت کاربر پروکسی و مدیر' },
     { id: 'backups', label: 'بکاپ‌ها', icon: 'archive', perm: 'backups.read', title: 'بکاپ و بازیابی', sub: 'بکاپ رمزگذاری‌شده، زمان‌بندی خودکار و بازیابی کامل' },
-    { id: 'access', label: 'دسترسی و دامنه', icon: 'globe', perm: 'settings.read', title: 'دسترسی و دامنه', sub: 'دامنه، IP عمومی، لینک‌های ورود و HTTPS خودکار' },
+    { id: 'access', label: 'دسترسی و دامنه', icon: 'globe', perm: 'settings.read', title: 'دسترسی و دامنه', sub: 'دامنه، IP عمومی، لینک‌های ورود و HTTPS' },
     { id: 'settings', label: 'تنظیمات', icon: 'sliders', perm: 'settings.read', title: 'تنظیمات پنل', sub: 'تم و شخصی‌سازی پنل، امنیت نشست و ورود، و حساب مدیر اصلی', subEn: 'Panel theme and customization, session security and owner account' },
     { id: 'audit', label: 'لاگ‌ها', icon: 'activity', perm: 'audit.read', title: 'لاگ‌های پنل', sub: 'تاریخچه فعالیت‌های مدیریتی و امنیتی' },
   ];
@@ -696,7 +696,7 @@
               <span>${version ? `${esc(L('نسخه', 'Version'))} ${esc(version)}` : ''}</span>
             </div>
           </div>
-          ${insecure ? `<div class="alert alert-warn">${icon('alert')}<div>${esc(L('اتصال فعلی HTTPS نیست و رمز عبور به‌صورت رمزنگاری‌نشده ارسال می‌شود. برای ورود امن، دامنه را در بخش «دسترسی و دامنه» تنظیم و SSL خودکار را فعال کنید.', 'The current connection is not HTTPS and the password is sent unencrypted. For a secure login, set a domain in "Access & domain" and enable automatic SSL.'))}</div></div>` : ''}
+          ${insecure ? `<div class="alert alert-warn">${icon('alert')}<div>${esc(L('اتصال فعلی HTTPS نیست و رمز عبور به‌صورت رمزنگاری‌نشده ارسال می‌شود. برای ورود امن، دامنه را در بخش «دسترسی و دامنه» تنظیم و SSL را فعال کنید.', 'The current connection is not HTTPS and the password is sent unencrypted. For a secure login, set a domain in "Access & domain" and enable SSL.'))}</div></div>` : ''}
           <div class="login-note">${esc(L('این صفحه فقط از مسیر محرمانهٔ پنل در دسترس است. تمامی نشست‌ها با کوکی امن و محافظت CSRF اداره می‌شوند.', 'This page is only reachable through the panel secret path. All sessions use secure cookies and CSRF protection.'))}</div>
         </div>
       </div>`;
@@ -3011,7 +3011,7 @@
     }
   }
 
-  // While automatic HTTPS is enabled the panel is served through the domain
+  // While HTTPS is enabled the panel is served through the domain
   // only; IP sign-in is disabled completely, so force the login-mode select to
   // "domain only" and lock it. Unchecking SSL unlocks the select again.
   function syncAccessLoginModeForSsl(form) {
@@ -3022,7 +3022,7 @@
     if (sslInput.checked) {
       loginSelect.value = 'domain';
       loginSelect.disabled = true;
-      if (hint) hint.textContent = L('با فعال‌بودن HTTPS خودکار، ورود با IP غیرفعال است و ورود فقط از طریق دامنه انجام می‌شود.', 'With automatic HTTPS enabled, IP sign-in is disabled and you can only sign in through the domain.');
+      if (hint) hint.textContent = L('با فعال‌بودن HTTPS، ورود با IP غیرفعال است و ورود فقط از طریق دامنه انجام می‌شود.', 'With HTTPS enabled, IP sign-in is disabled and you can only sign in through the domain.');
     } else if (!sslInput.disabled) {
       loginSelect.disabled = false;
       if (hint) hint.textContent = L('نکته: جلسه‌های موجود مانده و خروج نمی‌شوند. این تنظیم فقط برای ورودهای جدید اثر دارد.', 'Note: existing sessions stay logged in. This setting only affects new sign-ins.');
@@ -3065,7 +3065,7 @@
     const loginMode = sslChecked ? 'domain' : (a.loginMode || 'both');
     const loginModeDisabled = (!canWrite || sslChecked) ? 'disabled' : '';
     const loginModeHint = sslChecked
-      ? L('با فعال‌بودن HTTPS خودکار، ورود با IP غیرفعال است و ورود فقط از طریق دامنه انجام می‌شود.', 'With automatic HTTPS enabled, IP sign-in is disabled and you can only sign in through the domain.')
+      ? L('با فعال‌بودن HTTPS، ورود با IP غیرفعال است و ورود فقط از طریق دامنه انجام می‌شود.', 'With HTTPS enabled, IP sign-in is disabled and you can only sign in through the domain.')
       : L('نکته: جلسه‌های موجود مانده و خروج نمی‌شوند. این تنظیم فقط برای ورودهای جدید اثر دارد.', 'Note: existing sessions stay logged in. This setting only affects new sign-ins.');
     const loginModeHtml = `
       <div class="field span-2">
@@ -3080,7 +3080,7 @@
 
     return `<div class="stack">
       ${!a.publicIp && !a.domain ? `<div class="alert alert-warn">${icon('alert')}<div>هیچ آدرس عمومی‌ای تنظیم نشده است. تا زمانی که IP عمومی یا دامنه را وارد نکنید، لینک‌های اتصال اینباندها و لینک ورود با IP نمایش داده نمی‌شوند.</div></div>` : ''}
-      ${helperMissing ? `<div class="alert alert-warn">${icon('alert')}<div>ابزار SSL خودکار (<code>proxygate-ssl</code> و Caddy) روی این سرور در دسترس نیست. دامنه بدون HTTPS کار می‌کند، اما برای فعال‌سازی HTTPS خودکار باید نصب‌کننده را روی سرور لینوکس اجرا کنید یا <code>PROXYGATE_SSL_HELPER</code> را تنظیم کنید.</div></div>` : ''}
+      ${helperMissing ? `<div class="alert alert-warn">${icon('alert')}<div>ابزار SSL (<code>proxygate-ssl</code> و Caddy) روی این سرور در دسترس نیست. دامنه بدون HTTPS کار می‌کند، اما برای فعال‌سازی HTTPS باید نصب‌کننده را روی سرور لینوکس اجرا کنید یا <code>PROXYGATE_SSL_HELPER</code> را تنظیم کنید.</div></div>` : ''}
 
       <div class="two-col">
         <div class="stack">
@@ -3107,20 +3107,20 @@
                     <div class="field span-2">
                       <label for="a-ip">آی‌پی عمومی سرور</label>
                       <input class="input ltr" id="a-ip" type="text" value="${esc(a.publicIp || '')}" placeholder="203.0.113.10" spellcheck="false" ${disabled}>
-                      <div class="hint">برای لینک ورود با IP (وقتی HTTPS خودکار غیرفعال است) و لینک‌های اتصال اینباندها (وقتی دامنه تنظیم نشده) استفاده می‌شود. IPv4 یا IPv6 معتبر وارد کنید.</div>
+                      <div class="hint">برای لینک ورود با IP (وقتی HTTPS غیرفعال است) و لینک‌های اتصال اینباندها (وقتی دامنه تنظیم نشده) استفاده می‌شود. IPv4 یا IPv6 معتبر وارد کنید.</div>
                     </div>
                     ${loginModeHtml}
                     <div class="field span-2">
                       <label class="check" for="a-ssl">
                         <input type="checkbox" id="a-ssl" ${a.sslEnabled ? 'checked' : ''} ${sslDisabled ? 'disabled' : ''}>
-                        <span><strong>فعال‌سازی HTTPS خودکار با Caddy (فقط دامنه)</strong> — گواهی Let's Encrypt به‌صورت خودکار صادر و تمدید می‌شود و پنل از طریق HTTPS روی پورت پنل در دسترس قرار می‌گیرد.</span>
+                        <span><strong>فعال‌سازی HTTPS با Caddy (فقط دامنه)</strong> — گواهی Let's Encrypt صادر و تمدید می‌شود و پنل از طریق HTTPS روی پورت پنل در دسترس قرار می‌گیرد.</span>
                       </label>
                       <div class="hint">دامنه باید به IP سرور اشاره کند. اعمال تنظیمات SSL ممکن است چند ثانیه طول بکشد. با فعال‌بودن SSL، ورود با IP غیرفعال می‌شود، پنل فقط از طریق دامنه روی همین پورت پنل در دسترس است و لینک‌های اتصال اینباندها هم از دامنه استفاده می‌کنند.</div>
                     </div>
                   </div>
                   ${canWrite ? `<div class="row row-wrap">
                     <button class="btn btn-primary" type="submit">${icon('check')}<span>ذخیره و اعمال تنظیمات</span></button>
-                    ${helperMissing ? '<span class="hint">فعال‌سازی SSL خودکار تا نصب ابزار Caddy ممکن نیست؛ دامنه بدون SSL ذخیره می‌شود.</span>' : ''}
+                    ${helperMissing ? '<span class="hint">فعال‌سازی SSL تا نصب ابزار Caddy ممکن نیست؛ دامنه بدون SSL ذخیره می‌شود.</span>' : ''}
                   </div>` : '<div class="note">برای تغییر دامنه، IP یا SSL با مدیر پنل هماهنگ کنید.</div>'}
                 </div>
               </form>
@@ -3148,7 +3148,7 @@
               <ol class="steps">
                 <li>در سرویس‌دهندهٔ دامنه (DNS) خود، برای دامنه یا زیردامنهٔ دلخواه یک رکورد A (برای IPv4) یا AAAA (برای IPv6) بسازید که به IP عمومی همین سرور اشاره کند؛ مثلاً <code data-no-i18n>panel.example.com → ${esc(a.publicIp || L('IP سرور', 'server IP'))}</code>.</li>
                 <li>کمی صبر کنید تا رکورد DNS منتشر شود (معمولاً چند دقیقه تا چند ساعت طول می‌کشد).</li>
-                <li>در فرم روبه‌رو، دامنه را در کادر «دامنهٔ پنل» وارد کنید، در صورت تمایل HTTPS خودکار را فعال کنید و ذخیره بزنید.</li>
+                <li>در فرم روبه‌رو، دامنه را در کادر «دامنهٔ پنل» وارد کنید، در صورت تمایل HTTPS را فعال کنید و ذخیره بزنید.</li>
                 <li>پس از ذخیره، ورود به پنل را از این لینک آزمایش کنید: <code>${esc(httpsExample)}</code>.</li>
               </ol>
             </div>
@@ -3165,9 +3165,9 @@
     const loginModeEl = form.querySelector('#a-login-mode');
     const sslEl = form.querySelector('#a-ssl');
     const sslEnabled = Boolean(sslEl && sslEl.checked);
-    // Automatic HTTPS always locks login to the domain; IP sign-in is disabled.
+    // HTTPS always locks login to the domain; IP sign-in is disabled.
     const loginMode = sslEnabled ? 'domain' : (loginModeEl ? loginModeEl.value : 'both');
-    if (sslEnabled && !domain) { showFormError(form, 'برای فعال‌سازی SSL خودکار ابتدا دامنه را وارد کنید. گواهی خودکار برای IP صادر نمی‌شود.'); return; }
+    if (sslEnabled && !domain) { showFormError(form, 'برای فعال‌سازی SSL ابتدا دامنه را وارد کنید. برای IP گواهی صادر نمی‌شود.'); return; }
     if (loginMode === 'domain' && !domain) { showFormError(form, L('برای ورود فقط با دامنه ابتدا دامنهٔ پنل را وارد کنید.', 'For domain-only login, please enter the panel domain first.')); return; }
     if (loginMode === 'ip' && !publicIp) { showFormError(form, L('برای ورود فقط با آی‌پی ابتدا آی‌پی عمومی سرور را وارد کنید.', 'For IP-only login, please enter the server public IP first.')); return; }
     const currentAccess = state.page.access && state.page.access.access ? state.page.access.access : {};
@@ -3391,9 +3391,9 @@
     const basePathValue = address.basePath || '';
     const sslActive = Boolean(data.sslActive);
     const panelPortHint = sslActive
-      ? L('عددی بین ۱ تا ۶۵۵۳۵ (به‌جز ۸۰). با فعال‌بودن HTTPS خودکار، پنل روی همین پورت از طریق دامنه با HTTPS سرو می‌شود و نباید با پورت اینباندها یکی باشد.', 'A number between 1 and 65535 (excluding 80). While automatic HTTPS is active, the panel is served over HTTPS through the domain on this same port, and it must not match any inbound port.')
+      ? L('عددی بین ۱ تا ۶۵۵۳۵ (به‌جز ۸۰). با فعال‌بودن HTTPS، پنل روی همین پورت از طریق دامنه با HTTPS سرو می‌شود و نباید با پورت اینباندها یکی باشد.', 'A number between 1 and 65535 (excluding 80). While HTTPS is active, the panel is served over HTTPS through the domain on this same port, and it must not match any inbound port.')
       : L('عددی بین ۱ تا ۶۵۵۳۵ (به‌جز ۸۰ و ۴۴۳). این پورت برای دسترسی با دامنه و IP (HTTP) یکسان است و نباید با پورت اینباندها یکی باشد.', 'A number between 1 and 65535 (excluding 80 and 443). The same port is used for domain and IP access over HTTP, and it must not match any inbound port.');
-    const panelAddressNote = L('این پورت برای دامنه و IP یکسان است. با فعال‌بودن HTTPS خودکار، پیکربندی Caddy هم به‌روزرسانی می‌شود، ورود با IP غیرفعال است و پنل فقط از طریق دامنه روی همین پورت در دسترس خواهد بود. اگر پنل را از طریق دامنه باز کرده‌اید، پس از ذخیره به نشانی جدید هدایت می‌شوید.', 'This port is shared by domain and IP access. While automatic HTTPS is active, the Caddy configuration is updated too, IP sign-in is disabled and the panel is only available through the domain on this same port. If you opened the panel through the domain, you are redirected to the new address after saving.');
+    const panelAddressNote = L('این پورت برای دامنه و IP یکسان است. با فعال‌بودن HTTPS، پیکربندی Caddy هم به‌روزرسانی می‌شود، ورود با IP غیرفعال است و پنل فقط از طریق دامنه روی همین پورت در دسترس خواهد بود. اگر پنل را از طریق دامنه باز کرده‌اید، پس از ذخیره به نشانی جدید هدایت می‌شوید.', 'This port is shared by domain and IP access. While HTTPS is active, the Caddy configuration is updated too, IP sign-in is disabled and the panel is only available through the domain on this same port. If you opened the panel through the domain, you are redirected to the new address after saving.');
 
     const panelAddressCard = `<div class="card">
         <div class="card-head"><div><div class="card-title">${icon('globe')} ${esc(L('پورت و مسیر پنل', 'Panel port and path'))}</div><div class="card-sub">${esc(L('تغییر پورت و مسیر ورود به پنل؛ پس از ذخیره نشانی پنل عوض می‌شود و به نشانی جدید هدایت می‌شوید.', 'Change the panel port and login path; after saving, the panel address changes and you are redirected to the new address.'))}</div></div></div>

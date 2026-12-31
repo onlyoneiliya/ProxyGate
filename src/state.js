@@ -249,7 +249,7 @@ function ensureStateShape(state) {
   delete state.settings.backupPassphrase;
   // Batch 22 migration: a single unified public panel port replaced the old
   // split layout (Node on panelPort + Caddy HTTPS on httpsPort). Legacy states
-  // without `internalPanelPort` that had automatic HTTPS on a separate port
+  // without `internalPanelPort` that had HTTPS on a separate port
   // keep that old Node port as the internal loopback port and promote the old
   // HTTPS port to the unified public panel port. `httpsPort` stays in sync as
   // a compatibility alias.
@@ -312,7 +312,7 @@ function ensureStateShape(state) {
   state.settings.httpsPort = state.settings.panelPort;
   state.settings.loginMode = coerceLoginMode(state.settings.loginMode);
   if (state.settings.sslEnabled) {
-    // Automatic HTTPS disables IP sign-in completely; only the domain works.
+    // HTTPS disables IP sign-in completely; only the domain works.
     state.settings.loginMode = 'domain';
   } else {
     if (state.settings.loginMode === 'domain' && !state.settings.domain) state.settings.loginMode = 'both';

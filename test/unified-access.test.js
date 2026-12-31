@@ -114,7 +114,7 @@ test('unified access: enabling HTTPS moves Node to loopback, blocks IP login and
   assert.equal(createInbound.status, 201, JSON.stringify(createInbound.data));
   const inboundId = createInbound.data.inbound.id;
 
-  // Enable automatic HTTPS: the helper gets the internal loopback port + the
+  // Enable HTTPS: the helper gets the internal loopback port + the
   // unified public panel port; login mode is forced to domain-only.
   const enableRes = await owner.api('PUT', '/api/settings/access', {
     body: { domain: 'panel.example.com', sslEnabled: true, loginMode: 'both' },
@@ -185,7 +185,7 @@ test('unified access: enabling HTTPS moves Node to loopback, blocks IP login and
   assert.equal(env.app.state.inbounds.length, 1);
   assert.equal(env.app.state.inbounds[0].port, inboundPort, 'the existing inbound was not modified');
 
-  // Disable automatic HTTPS: helper is stopped, Node moves back onto the unified
+  // Disable HTTPS: helper is stopped, Node moves back onto the unified
   // public port and both domain and IP logins work again over HTTP.
   const disableRes = await owner.api('PUT', '/api/settings/access', {
     body: { sslEnabled: false, loginMode: 'both' },
@@ -221,7 +221,7 @@ test('unified access: enabling HTTPS moves Node to loopback, blocks IP login and
   assert.deepEqual(panelAfter.data.address, { panelPort: publicPort, basePath: '/pg-testpanel' });
   const shell = await httpGet(`${publicBaseUrl}${env.basePath}/`);
   assert.equal(shell.status, 200);
-  assert.ok(shell.text.includes('assets/app.js?v=23'), 'the panel shell is served on the unified public port');
+  assert.ok(shell.text.includes('assets/app.js?v=24'), 'the panel shell is served on the unified public port');
 });
 
 test('unified access: certificate probe failure rolls back to HTTP on the public panel port', async (t) => {

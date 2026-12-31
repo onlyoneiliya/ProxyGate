@@ -412,7 +412,7 @@ class Application {
     const state = this.state;
     // Login host restriction is evaluated when a new session is created; existing
     // sessions stay valid while the admin switches between domain/IP modes.
-    // When automatic HTTPS is enabled the effective mode is always domain-only,
+    // When HTTPS is enabled the effective mode is always domain-only,
     // so IP-host logins are rejected even if the stored mode says otherwise.
     const requiredDomain = String(state.settings.domain || '').trim().toLowerCase().replace(/\.+$/, '');
     const requiredIp = String(state.settings.publicIp || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
@@ -1381,7 +1381,7 @@ class Application {
     const body = ctx.body || {};
     const domainProvided = body.domain !== undefined;
     const rawDomain = domainProvided ? String(body.domain ?? '').trim() : String(prev.domain || '');
-    // Entering a domain automatically enables automatic HTTPS when the helper is
+    // Entering a domain automatically enables HTTPS when the helper is
     // installed; an explicit sslEnabled value from the caller always wins.
     const explicitSsl = body.sslEnabled !== undefined && body.sslEnabled !== null;
     let sslEnabled;
@@ -1393,7 +1393,7 @@ class Application {
       && body.loginMode !== null
       && String(body.loginMode).trim() !== '';
     // One unified public panel port serves both domain and IP; a legacy
-    // httpsPort in the request body is ignored. Enabling automatic HTTPS
+    // httpsPort in the request body is ignored. Enabling HTTPS
     // always forces domain-only login (IP sign-in is disabled completely).
     const candidate = normalizeAccessInput({
       domain: domainProvided ? body.domain : prev.domain,
@@ -1453,15 +1453,15 @@ class Application {
 
     try {
       if (!enabling && sslWasActive && (publicPort === 80 || publicPort === 443)) {
-        // Disabling automatic HTTPS moves Node back onto the public panel port.
+        // Disabling HTTPS moves Node back onto the public panel port.
         // Ports 80/443 stay reserved for Caddy's ACME/redirect role, so ask the
         // admin to pick another public panel port in Settings first.
-        throw new HttpError(400, 'برای غیرفعال‌سازی HTTPS خودکار، ابتدا پورت پنل را در بخش تنظیمات به پورتی غیر از ۸۰ و ۴۴۳ تغییر دهید.', 'panel_port_change_required');
+        throw new HttpError(400, 'برای غیرفعال‌سازی HTTPS، ابتدا پورت پنل را در بخش تنظیمات به پورتی غیر از ۸۰ و ۴۴۳ تغییر دهید.', 'panel_port_change_required');
       }
 
-      // Step 1: DNS record check (only meaningful when automatic HTTPS is enabled).
+      // Step 1: DNS record check (only meaningful when HTTPS is enabled).
       if (!candidate.sslEnabled) {
-        this._setAccessStep(progress, 'dns', 'skipped', 'HTTPS خودکار غیرفعال است؛ بررسی DNS لازم نیست.');
+        this._setAccessStep(progress, 'dns', 'skipped', 'HTTPS غیرفعال است؛ بررسی DNS لازم نیست.');
       } else if (!candidate.publicIp) {
         this._setAccessStep(progress, 'dns', 'skipped', 'آی‌پی عمومی تنظیم نشده است؛ بررسی رکورد DNS انجام نشد.');
       } else {
@@ -1534,7 +1534,7 @@ class Application {
         helperApplied = true;
         this._setAccessStep(progress, 'helper', 'done', `پیکربندی Caddy برای دامنهٔ ${candidate.domain} روی پورت ${publicPort} اعمال شد.`);
       } else if (needsDisable) {
-        this._setAccessStep(progress, 'helper', 'active', 'در حال غیرفعال‌سازی HTTPS خودکار و توقف Caddy…');
+        this._setAccessStep(progress, 'helper', 'active', 'در حال غیرفعال‌سازی HTTPS و توقف Caddy…');
         try {
           await runner(['disable']);
         } catch (err) {
@@ -1543,7 +1543,7 @@ class Application {
           throw err;
         }
         helperApplied = true;
-        this._setAccessStep(progress, 'helper', 'done', 'HTTPS خودکار غیرفعال شد و سرویس Caddy متوقف گردید.');
+        this._setAccessStep(progress, 'helper', 'done', 'HTTPS غیرفعال شد و سرویس Caddy متوقف گردید.');
       } else {
         this._setAccessStep(progress, 'helper', 'skipped', 'تغییری در پیکربندی HTTPS لازم نبود.');
       }
@@ -1584,8 +1584,8 @@ class Application {
           throw new HttpError(502, `بررسی دسترسی HTTPS پنل ناموفق بود: ${reason}`, 'ssl_https_probe_failed');
         }
       } else {
-        this._setAccessStep(progress, 'certificate', 'skipped', 'HTTPS خودکار غیرفعال است؛ گواهی SSL بررسی نشد.');
-        this._setAccessStep(progress, 'https', 'skipped', 'HTTPS خودکار غیرفعال است؛ دسترسی HTTPS بررسی نشد.');
+        this._setAccessStep(progress, 'certificate', 'skipped', 'HTTPS غیرفعال است؛ گواهی SSL بررسی نشد.');
+        this._setAccessStep(progress, 'https', 'skipped', 'HTTPS غیرفعال است؛ دسترسی HTTPS بررسی نشد.');
         if (sslWasActive) {
           // Bring Node back onto the public panel port over HTTP.
           newServer = await this._bindHttpServer(publicPort);
@@ -1757,7 +1757,7 @@ class Application {
     if (body.panelPort !== undefined) {
       const raw = String(body.panelPort ?? '').trim();
       const port = Number(raw);
-      // One unified public port: while automatic HTTPS is active the same port
+      // One unified public port: while HTTPS is active the same port
       // serves HTTPS through Caddy, so 443 is allowed (80 stays reserved for
       // Caddy's ACME challenge / redirect). Without HTTPS 80 and 443 are off-limits.
       const validPort = /^\d{1,5}$/.test(raw)

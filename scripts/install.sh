@@ -2,30 +2,35 @@
 # =============================================================================
 # ProxyGate installer for Debian 12+ / Ubuntu 22.04+ (root)
 # -----------------------------------------------------------------------------
-# Installs Node.js >= 22, Caddy (automatic HTTPS), the Telemt MTProto engine,
+# Installs Node.js >= 22, Caddy (HTTPS), the Telemt MTProto engine,
 # the ProxyGate application, a dedicated "proxygate" system user, the systemd
 # service, the management CLI (proxygate), the SSL helper + sudoers rule, and
-# optionally applies automatic HTTPS for a domain.
+# optionally applies HTTPS for a domain.
+#
+# This file is the shared installer engine. Run one of the dedicated entry
+# points from a checkout / extracted archive:
+#   sudo bash scripts/install-https.sh   # domain + HTTPS (domain-only sign-in)
+#   sudo bash scripts/install-ip.sh      # server IP (HTTP, no SSL)
+#   sudo bash scripts/install.sh         # generic: asks which method to use
+#
+# The dedicated scripts call this engine with --ssl/--no-ssl and the matching
+# --login-mode, then forward every extra argument.
 #
 # Fresh interactive install flow:
-#   1) choose the login method: domain with automatic HTTPS, or server IP
+#   1) login method: domain with HTTPS, or server IP (fixed by the chosen script)
 #   2) choose the panel port
 #   3) domain (when HTTPS was chosen) -> public IP -> secret base path
 #   4) after installation the summary prints the login link and a temporary
 #      owner activation code; on first sign-in the owner enters that code and
 #      chooses their own username and password.
 #
-# Run from a checkout / extracted archive:
-#   sudo bash scripts/install.sh
-#
 # Non-interactive examples:
-#   # activation-code mode (default when no password is supplied)
-#   sudo bash scripts/install.sh --port 8080 --base-path /pg-my-secret \
-#        --public-ip 203.0.113.10 --domain panel.example.com --ssl
-#   # explicit owner password mode
-#   sudo PROXYGATE_OWNER_PASSWORD='Str0ngPass!' bash scripts/install.sh \
-#        --port 8080 --base-path /pg-my-secret --public-ip 203.0.113.10 \
-#        --domain panel.example.com --ssl
+#   # HTTPS install, activation-code mode (default when no password is supplied)
+#   sudo bash scripts/install-https.sh --non-interactive --port 9443 \
+#        --domain panel.example.com --public-ip 203.0.113.10 --base-path /pg-my-secret
+#   # IP install with an explicit owner password
+#   sudo PROXYGATE_OWNER_PASSWORD='Str0ngPass!' bash scripts/install-ip.sh \
+#        --non-interactive --port 8080 --public-ip 203.0.113.10 --base-path /pg-my-secret
 # =============================================================================
 set -Eeuo pipefail
 
@@ -90,15 +95,19 @@ usage() {
 نصب‌کننده ProxyGate برای Ubuntu 22.04+ و Debian 12+ (فقط لینوکس، با دسترسی root)
 
 استفاده:
-  sudo bash scripts/install.sh [گزینه‌ها]
+  sudo bash scripts/install-https.sh [گزینه‌ها]   نصب با دامنه و HTTPS (ورود فقط از دامنه)
+  sudo bash scripts/install-ip.sh [گزینه‌ها]      نصب با IP سرور (بدون HTTPS، ورود فقط با IP)
+  sudo bash scripts/install.sh [گزینه‌ها]         موتور مشترک نصب (روش ورود را می‌پرسد)
 
 گزینه‌ها:
   --port <1-65535>          پورت پنل (پیش‌فرض: 8080)
   --base-path <path>        مسیر مخفی پنل، مثلاً /pg-my-secret (پیش‌فرض: تولید تصادفی /pg-xxxxxxxxxxxxxxxx)
   --public-ip <ip>          IP عمومی سرور (پیش‌فرض: تشخیص خودکار از اینترنت)
-  --domain <name>           دامنهٔ پنل برای HTTPS خودکار، مثلاً panel.example.com
-  --ssl                     فعال‌سازی HTTPS خودکار با Caddy (نیازمند --domain؛ ورود فقط از طریق دامنه)
-  --no-ssl                  غیرفعال‌کردن HTTPS خودکار (ورود از طریق IP یا دامنه، بدون HTTPS)
+  --domain <name>           دامنهٔ پنل برای HTTPS، مثلاً panel.example.com
+  --ssl                     فعال‌سازی HTTPS با Caddy (نیازمند --domain؛ ورود فقط از طریق دامنه؛
+                            install-https.sh این گزینه را خودش اضافه می‌کند)
+  --no-ssl                  غیرفعال‌کردن HTTPS (ورود از طریق IP یا دامنه، بدون HTTPS؛
+                            install-ip.sh این گزینه را خودش اضافه می‌کند)
   --login-mode <mode>       روش ورود اولیه: domain، ip یا both (پیش‌فرض: با HTTPS → domain، بدون دامنه → ip، با دامنهٔ بدون SSL → both)
   --password <value>        رمز عبور مدیر اصلی (اختیاری؛ یا متغیر PROXYGATE_OWNER_PASSWORD). اگر مشخص نشود،
                             نصب‌کننده یک کد فعال‌سازی موقت می‌سازد و مدیر اصلی در اولین ورود نام کاربری و رمز عبور را انتخاب می‌کند.
@@ -110,9 +119,9 @@ usage() {
   -h, --help                نمایش همین راهنما
 
 ترتیب پرسش‌ها در نصب تازه:
-  ۱) روش ورود: دامنه با HTTPS خودکار یا IP سرور
-  ۲) پورت پنل
-  ۳) دامنه (در صورت انتخاب HTTPS)، IP عمومی و مسیر مخفی پنل
+  install-https.sh: پورت پنل → دامنه → IP عمومی → مسیر مخفی پنل
+  install-ip.sh:    پورت پنل → IP عمومی → مسیر مخفی پنل
+  install.sh:       روش ورود (دامنه با HTTPS یا IP) → پورت پنل → دامنه (در صورت HTTPS) → IP عمومی → مسیر مخفی پنل
 پس از نصب، لینک ورود و «کد فعال‌سازی موقت» نمایش داده می‌شود؛ در اولین ورود،
 کد را وارد کنید و نام کاربری و رمز عبور مدیر اصلی را خودتان انتخاب کنید.
 ساخت کد جدید: sudo proxygate activation-code
@@ -293,7 +302,7 @@ collect_settings() {
       while true; do
         answer=""
         printf '%s\n' "روش ورود به پنل را انتخاب کنید:"
-        printf '%s\n' "  1) دامنه با HTTPS خودکار (Let's Encrypt) — ورود فقط از طریق دامنه"
+        printf '%s\n' "  1) دامنه با HTTPS (Let's Encrypt) — ورود فقط از طریق دامنه"
         printf '%s\n' "  2) IP سرور (HTTP) — ورود فقط از طریق IP"
         read -r -p "انتخاب شما [1]: " answer || true
         answer="$(trim "$answer")"
@@ -319,15 +328,15 @@ collect_settings() {
       PANEL_PORT="8080"
     done
 
-    # --- 3) domain (only needed when automatic HTTPS is requested) --------
+    # --- 3) domain (only needed when HTTPS is requested) --------
     if [[ "$SSL_CHOICE" == "yes" ]]; then
-      printf '%s\n' "  برای دریافت خودکار گواهی، دامنه باید رکورد A/AAAA به IP این سرور داشته باشد و پورت‌های 80 و 443 باز باشند."
+      printf '%s\n' "  برای دریافت گواهی، دامنه باید رکورد A/AAAA به IP این سرور داشته باشد و پورت‌های 80 و 443 باز باشند."
       while true; do
         answer=""
         if [[ -n "$DOMAIN" ]]; then
-          read -r -p "دامنهٔ پنل برای HTTPS خودکار (Enter = حفظ «${DOMAIN}»): " answer || true
+          read -r -p "دامنهٔ پنل برای HTTPS (Enter = حفظ «${DOMAIN}»): " answer || true
         else
-          read -r -p "دامنهٔ پنل برای HTTPS خودکار (مثلاً panel.example.com): " answer || true
+          read -r -p "دامنهٔ پنل برای HTTPS (مثلاً panel.example.com): " answer || true
         fi
         answer="$(trim "$answer")"
         if [[ -z "$answer" ]]; then answer="$DOMAIN"; fi
@@ -335,7 +344,7 @@ collect_settings() {
           DOMAIN="$(printf '%s' "$answer" | tr '[:upper:]' '[:lower:]')"
           break
         fi
-        warn "برای دریافت SSL خودکار، نام کامل دامنه لازم است (مثلاً panel.example.com؛ بدون https:// و بدون مسیر)."
+        warn "برای دریافت SSL، نام کامل دامنه لازم است (مثلاً panel.example.com؛ بدون https:// و بدون مسیر)."
       done
     fi
 
@@ -413,7 +422,7 @@ collect_settings() {
     valid_domain "$DOMAIN" || die "دامنهٔ «${DOMAIN}» معتبر نیست (نمونهٔ درست: panel.example.com)."
   fi
   if [[ "$SSL_CHOICE" == "yes" && -z "$DOMAIN" ]]; then
-    die "برای فعال‌سازی HTTPS خودکار باید دامنه (--domain) وارد کنید؛ برای IP گواهی خودکار صادر نمی‌شود."
+    die "برای فعال‌سازی HTTPS باید دامنه (--domain) وارد کنید؛ برای IP گواهی صادر نمی‌شود."
   fi
   if [[ "$SSL_CHOICE" == "yes" ]]; then SSL_ENABLED="yes"; else SSL_ENABLED="no"; fi
 
@@ -635,6 +644,7 @@ copy_app() {
   chown -R root:root "$APP_DIR"
   chmod -R u=rwX,go=rX "$APP_DIR"
   chmod 0755 "${APP_DIR}/bin/proxygate-ssl" "${APP_DIR}/bin/proxygate" 2>/dev/null || true
+  chmod 0755 "${APP_DIR}/scripts/"*.sh 2>/dev/null || true
   ok "فایل‌های برنامه در ${APP_DIR} آماده است."
 }
 
@@ -693,7 +703,7 @@ run_as_app() {
 
 # Migrates state.json with the same ensureStateShape() the panel uses, so the
 # unified public panel port, the internal loopback port and the domain-only
-# login rule for automatic HTTPS are always in place before the helper runs.
+# login rule for HTTPS are always in place before the helper runs.
 # Prints the effective internal loopback port.
 migrate_state() {
   local out
@@ -815,7 +825,7 @@ service_active() {
   systemctl is-active --quiet "${SERVICE_NAME}.service" 2>/dev/null
 }
 
-# Records in state.json that automatic HTTPS is not active (used when Caddy or
+# Records in state.json that HTTPS is not active (used when Caddy or
 # the helper could not apply it during installation).
 mark_ssl_disabled() {
   "$NODE_BIN" -e '
@@ -882,9 +892,9 @@ main() {
   CADDY_OK="no"
   if ! install_caddy; then
     if [[ "$SSL_ENABLED" == "yes" ]]; then
-      die "برای HTTPS خودکار نصب Caddy لازم است اما نصب آن ناموفق بود. بدون --ssl دوباره اجرا کنید یا Caddy را دستی نصب کنید."
+      die "برای HTTPS نصب Caddy لازم است اما نصب آن ناموفق بود. بدون --ssl دوباره اجرا کنید یا Caddy را دستی نصب کنید."
     fi
-    warn "Caddy نصب نشد؛ پنل بدون HTTPS خودکار کار می‌کند و می‌توانید بعداً Caddy را نصب و از پنل فعال کنید."
+    warn "Caddy نصب نشد؛ پنل بدون HTTPS کار می‌کند و می‌توانید بعداً Caddy را نصب و از پنل فعال کنید."
   fi
 
   TELEMT_OK="no"
@@ -955,7 +965,7 @@ main() {
   write_env_file "$PANEL_PORT"
 
   # Make sure the port Node will bind is really ours before starting anything.
-  # With active automatic HTTPS Node listens on the internal loopback port and
+  # With active HTTPS Node listens on the internal loopback port and
   # Caddy owns the public panel port; otherwise Node owns the public port. When
   # the ProxyGate service is already active it is the process holding the port;
   # otherwise another service may be using it, so stop early with an actionable
@@ -968,14 +978,14 @@ main() {
     die "پورت ${precheck_port} در حال حاضر توسط سرویس دیگری استفاده می‌شود. با --port یک پورت آزاد انتخاب کنید یا سرویس استفاده‌کننده را متوقف کنید (فهرست پورت‌های اشغال: ss -ltnp)."
   fi
 
-  # Apply automatic HTTPS before the panel starts so its state and the Caddy
+  # Apply HTTPS before the panel starts so its state and the Caddy
   # configuration agree from the first boot. The panel can also re-apply it
   # later from "دسترسی و دامنه".
   ssl_failed="no"
   local ssl_applied="no"
   if [[ "$actual_ssl" == "true" && -n "$actual_domain" ]]; then
     if [[ "$CADDY_OK" == "yes" ]]; then
-      info "اعمال HTTPS خودکار برای دامنهٔ ${actual_domain}..."
+      info "اعمال HTTPS برای دامنهٔ ${actual_domain}..."
       # Caddy serves the unified public panel port and proxies to Node on the
       # internal loopback port.
       if "$HELPER_PATH" apply "$actual_domain" "$actual_internal_port" "$PANEL_PORT"; then
@@ -984,13 +994,13 @@ main() {
       else
         ssl_failed="yes"
         actual_ssl="false"
-        warn "اعمال HTTPS خودکار در این مرحله ناموفق بود (معمولاً به‌دلیل آماده نبودن DNS یا اشغال بودن پورت پنل/۸۰). پنل با HTTP راه‌اندازی می‌شود؛ پس از تنظیم DNS یا انتخاب پورت آزاد، از بخش «دسترسی و دامنه» دوباره ذخیره کنید تا SSL اعمال شود."
+        warn "اعمال HTTPS در این مرحله ناموفق بود (معمولاً به‌دلیل آماده نبودن DNS یا اشغال بودن پورت پنل/۸۰). پنل با HTTP راه‌اندازی می‌شود؛ پس از تنظیم DNS یا انتخاب پورت آزاد، از بخش «دسترسی و دامنه» دوباره ذخیره کنید تا SSL اعمال شود."
         mark_ssl_disabled || true
       fi
     else
       ssl_failed="yes"
       actual_ssl="false"
-      warn "Caddy در دسترس نیست؛ HTTPS خودکار اعمال نشد. پس از نصب Caddy از بخش «دسترسی و دامنه» دوباره تلاش کنید."
+      warn "Caddy در دسترس نیست؛ HTTPS اعمال نشد. پس از نصب Caddy از بخش «دسترسی و دامنه» دوباره تلاش کنید."
       mark_ssl_disabled || true
     fi
   fi
@@ -1000,7 +1010,7 @@ main() {
   systemctl enable "${SERVICE_NAME}.service" >/dev/null 2>&1 || die "فعال‌سازی سرویس ${SERVICE_NAME} ناموفق بود."
   systemctl restart "${SERVICE_NAME}.service" || die "راه‌اندازی سرویس ${SERVICE_NAME} ناموفق بود."
 
-  # When automatic HTTPS is active the panel only listens on the internal
+  # When HTTPS is active the panel only listens on the internal
   # loopback port (Caddy answers on the public panel port).
   local health_port="$PANEL_PORT"
   if [[ "$actual_ssl" == "true" && -n "$actual_domain" && "$ssl_applied" == "yes" ]]; then
@@ -1034,7 +1044,7 @@ main() {
       ssl_summary="فعال (Caddy + Let's Encrypt، پورت ${actual_https_port})"
     fi
   elif [[ "$ssl_failed" == "yes" ]]; then
-    ssl_summary="غیرفعال — اعمال خودکار ناموفق بود؛ پس از تنظیم DNS از بخش «دسترسی و دامنه» دوباره فعال کنید"
+    ssl_summary="غیرفعال — اعمال ناموفق بود؛ پس از تنظیم DNS از بخش «دسترسی و دامنه» دوباره فعال کنید"
   elif [[ "$actual_ssl" == "true" && -n "$actual_domain" ]]; then
     ssl_summary="در انتظار اعمال از پنل"
   elif [[ "$actual_ssl" == "true" ]]; then
@@ -1061,14 +1071,14 @@ main() {
   if [[ "$actual_ssl" == "true" && -n "$actual_domain" ]]; then
     printf '  پورت HTTPS:        %s\n' "$actual_https_port"
   fi
-  printf '  HTTPS خودکار:      %s\n' "$ssl_summary"
+  printf '  HTTPS:      %s\n' "$ssl_summary"
   printf '  موتور MTProto:     %s\n' "$telemt_summary"
   printf '  داده‌ها:            %s\n' "$DATA_DIR"
   printf '  برنامه:            %s\n' "$APP_DIR"
   printf '\n%s\n' "${C_BOLD}لینک‌های ورود${C_RESET}"
   run_as_app "$PANEL_PORT" "$NODE_BIN" "${APP_DIR}/src/cli.js" info 2>/dev/null | sed -n '/لینک‌های ورود/,$p' | tail -n +2 | sed 's/^/  /' || true
   if [[ "$ssl_failed" == "yes" ]]; then
-    printf '  (HTTPS خودکار هنوز فعال نیست؛ فعلاً از لینک IP استفاده کنید و بعد از تنظیم DNS، SSL را از بخش «دسترسی و دامنه» فعال کنید.)\n'
+    printf '  (HTTPS هنوز فعال نیست؛ فعلاً از لینک IP استفاده کنید و بعد از تنظیم DNS، SSL را از بخش «دسترسی و دامنه» فعال کنید.)\n'
   fi
 
   local owner_activated
@@ -1099,9 +1109,9 @@ main() {
   fi
   printf '  • اگر سرور فایروال ابری/گروه امنیتی دارد، پورت‌های پنل (%s) و پورت هر اینباند را باز کنید.\n' "$PANEL_PORT"
   if [[ "$actual_ssl" == "true" && -n "$actual_domain" ]]; then
-    printf '  • برای HTTPS خودکار، رکورد A/AAAA دامنه باید به %s اشاره کند و پورت‌های 80 و %s باز باشند.\n' "${actual_ip:-IP سرور}" "$actual_https_port"
+    printf '  • برای HTTPS، رکورد A/AAAA دامنه باید به %s اشاره کند و پورت‌های 80 و %s باز باشند.\n' "${actual_ip:-IP سرور}" "$actual_https_port"
   elif [[ -z "$actual_domain" ]]; then
-    printf '  • برای فعال‌سازی HTTPS خودکار، دامنه را در بخش «دسترسی و دامنه» وارد و SSL را فعال کنید.\n'
+    printf '  • برای فعال‌سازی HTTPS، دامنه را در بخش «دسترسی و دامنه» وارد و SSL را فعال کنید.\n'
   fi
   if [[ ${#UFW_OPENED[@]} -gt 0 ]]; then
     printf '  • در ufw این پورت‌ها باز شد: %s\n' "${UFW_OPENED[*]}"
