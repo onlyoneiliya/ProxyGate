@@ -177,7 +177,7 @@ cmd_version() {
     printf 'خطا: فایل package.json در «%s» پیدا نشد.\n' "$APP_DIR" >&2
     exit 1
   fi
-  "$NODE_BIN" -p 'const pkg = require(process.argv[1]); process.stdout.write(String(pkg.version || "unknown") + "\n");' "${APP_DIR}/package.json"
+  "$NODE_BIN" -e 'const pkg = require(process.argv[1]); process.stdout.write(String(pkg.version || "unknown") + "\n");' "${APP_DIR}/package.json"
 }
 
 main() {

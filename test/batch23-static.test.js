@@ -76,6 +76,7 @@ test('batch 23 manager CLI and installer: activation-first flow, wrapper and sel
   assert.ok(wrapper.includes('exec "$NODE_BIN" "$CLI" update "$@"'), 'update runs the root CLI updater');
   assert.ok(wrapper.includes('systemctl stop "$SERVICE_NAME"') && wrapper.includes('systemctl start "$SERVICE_NAME"'), 'activation-code briefly stops and restarts the service so the new hash is loaded');
   assert.ok(wrapper.includes('systemctl restart "$SERVICE_NAME"'), 'restart command restarts the service');
+  assert.ok(wrapper.includes("\"$NODE_BIN\" -e 'const pkg = require(process.argv[1]); process.stdout.write(String(pkg.version || \"unknown\") + \"\\n\");'") && !wrapper.includes("\"$NODE_BIN\" -p 'const pkg"), 'version prints only the version number (-p would also echo true)');
 
   // Installer: prompt order is login method -> port -> domain -> public IP -> base path.
   const accessPrompt = install.indexOf('روش ورود به پنل را انتخاب کنید:');
