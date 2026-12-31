@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# =============================================================================
+# ProxyGate management CLI wrapper
+# -----------------------------------------------------------------------------
+# Installed to /usr/local/bin/proxygate by scripts/install.sh. It loads the
+# panel environment (/etc/proxygate/proxygate.env), escalates to root when
+# needed and runs the application CLI in /opt/proxygate as the "proxygate"
+# service user for operations that read or write the panel state.
+#
+#   sudo proxygate update [--check] [--version <tag>] [--source <url>] [--force]
+#   sudo proxygate activation-code [--ttl-hours <1-720>]
+#   sudo proxygate info
+#   sudo proxygate validate
+#   sudo proxygate restart
+#   proxygate status
+#   proxygate version
+#
+# Environment overrides (mainly for testing / unusual layouts):
+#   PROXYGATE_APP_DIR, PROXYGATE_ENV_FILE, PROXYGATE_APP_USER,
+#   PROXYGATE_SERVICE, PROXYGATE_NODE_BIN, PROXYGATE_DATA_DIR
+# =============================================================================
+set -euo pipefail
+
+ORIG_ARGS=("$@")
+APP_DIR="${PROXYGATE_APP_DIR:-/opt/proxygate}"
+ENV_FILE="${PROXYGATE_ENV_FILE:-/etc/proxygate/proxygate.env}"
+APP_USER="${PROXYGATE_APP_USER:-proxygate}"
+SERVICE_NAME="${PROXYGATE_SERVICE:-proxygate}"
+
+if [[ -r "$ENV_FILE" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "$ENV_FILE"
+  set +a
+fi
+
+NODE_BIN="${PROXYGATE_NODE_BIN:-}"
+if [[ -z "$NODE_BIN" ]]; then
+  if command -v node >/dev/null 2>&1; then
+    NODE_BIN="$(command -v node)"
+  elif [[ -x /usr/bin/node ]]; then
+    NODE_BIN="/usr/bin/node"
+  else
+    printf 'خطا: Node.js پیدا نشد.\n' >&2
+    exit 1
+  fi
+fi
+
+CLI="${APP_DIR}/src/cli.js"
+DATA_DIR_EFFECTIVE="${PROXYGATE_DATA_DIR:-/var/lib/proxygate}"
+
+SELF="${BASH_SOURCE[0]:-$0}"
+if command -v readlink >/dev/null 2>&1; then
+  SELF="$(readlink -f -- "$SELF" 2>/dev/null || printf '%s' "$SELF")"
+fi
+
+usage() {
+  cat <<'EOF'
+ProxyGate — مدیریت پنل از خط فرمان
+
+استفاده:
+  sudo proxygate update [--check] [--version <tag>] [--source <url>] [--force]
+  sudo proxygate activation-code [--ttl-hours <1-720>]
+  sudo proxygate info
+  sudo proxygate validate
+  sudo proxygate restart
+  proxygate status
+  proxygate version
+  proxygate help
+
+توضیح دستورها:
+  update           دانلود آخرین انتشار GitHub، پشتیبان‌گیری، جایگزینی برنامه،
+                   همگام‌سازی state، راه‌اندازی مجدد سرویس و بررسی سلامت؛
+                   در صورت خطا نسخه و وضعیت قبلی به‌صورت خودکار برمی‌گردد.
+                   --check فقط بررسی می‌کند و چیزی را تغییر نمی‌دهد.
+  activation-code  ساخت کد فعال‌سازی موقت جدید برای اولین ورود مدیر اصلی
+                   (سرویس در این مدت کوتاه متوقف و سپس دوباره راه‌اندازی می‌شود).
+  info             نمایش پورت، مسیر مخفی، وضعیت فعال‌سازی و لینک‌های ورود.
+  validate         بررسی سلامت فایل وضعیت و تنظیمات محیطی.
+  restart          راه‌اندازی مجدد سرویس proxygate.
+  status           نمایش وضعیت سرویس systemd.
+  version          نمایش نسخهٔ نصب‌شدهٔ ProxyGate.
+EOF
+}
+
+is_root() {
+  [[ "${EUID:-$(id -u)}" -eq 0 ]]
+}
+
+ensure_root() {
+  if ! is_root; then
+    if command -v sudo >/dev/null 2>&1; then
+      exec sudo -- "$SELF" "${ORIG_ARGS[@]}"
+    fi
+    printf 'خطا: این دستور به دسترسی root نیاز دارد (مثلاً: sudo proxygate ...).\n' >&2
+    exit 1
+  fi
+}
+
+require_cli() {
+  if [[ ! -f "$CLI" ]]; then
+    printf 'خطا: فایل‌های ProxyGate در «%s» پیدا نشد.\n' "$APP_DIR" >&2
+    exit 1
+  fi
+}
+
+run_as_app() {
+  require_cli
+  runuser -u "$APP_USER" -- env \
+    PROXYGATE_DATA_DIR="$DATA_DIR_EFFECTIVE" \
+    PROXYGATE_TELEMT_BIN="${PROXYGATE_TELEMT_BIN:-/usr/local/bin/telemt}" \
+    PROXYGATE_SSL_HELPER="${PROXYGATE_SSL_HELPER:-/usr/local/bin/proxygate-ssl}" \
+    "$NODE_BIN" "$CLI" "$@"
+}
+
+cmd_update() {
+  require_cli
+  exec "$NODE_BIN" "$CLI" update "$@"
+}
+
+cmd_activation_code() {
+  require_cli
+  local was_active="no" out="" rc=0
+  if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet "$SERVICE_NAME" 2>/dev/null; then
+    was_active="yes"
+    if ! systemctl stop "$SERVICE_NAME"; then
+      printf 'خطا: توقف سرویس %s برای ساخت کد فعال‌سازی ممکن نشد.\n' "$SERVICE_NAME" >&2
+      exit 1
+    fi
+  fi
+  set +e
+  out="$(run_as_app activation-code "$@" 2>&1)"
+  rc=$?
+  set -e
+  if [[ "$was_active" == "yes" ]]; then
+    # Restart so the running panel reloads the newly written activation hash.
+    if ! systemctl start "$SERVICE_NAME"; then
+      printf 'هشدار: سرویس %s پس از ساخت کد راه‌اندازی نشد؛ وضعیت را با «systemctl status %s» بررسی کنید.\n' "$SERVICE_NAME" "$SERVICE_NAME" >&2
+    fi
+  fi
+  printf '%s\n' "$out"
+  exit "$rc"
+}
+
+cmd_info() {
+  run_as_app info "$@"
+}
+
+cmd_validate() {
+  run_as_app validate "$@"
+}
+
+cmd_restart() {
+  if ! command -v systemctl >/dev/null 2>&1; then
+    printf 'خطا: systemctl در دسترس نیست.\n' >&2
+    exit 1
+  fi
+  systemctl restart "$SERVICE_NAME"
+  if systemctl is-active --quiet "$SERVICE_NAME"; then
+    printf '✅ سرویس %s با موفقیت راه‌اندازی مجدد شد.\n' "$SERVICE_NAME"
+  else
+    printf '⚠ سرویس %s پس از راه‌اندازی مجدد فعال نیست؛ «systemctl status %s» را بررسی کنید.\n' "$SERVICE_NAME" "$SERVICE_NAME" >&2
+    exit 1
+  fi
+}
+
+cmd_status() {
+  if ! command -v systemctl >/dev/null 2>&1; then
+    printf 'خطا: systemctl در دسترس نیست.\n' >&2
+    exit 1
+  fi
+  systemctl status "$SERVICE_NAME" --no-pager -l "$@" || true
+}
+
+cmd_version() {
+  if [[ ! -f "${APP_DIR}/package.json" ]]; then
+    printf 'خطا: فایل package.json در «%s» پیدا نشد.\n' "$APP_DIR" >&2
+    exit 1
+  fi
+  "$NODE_BIN" -p 'const pkg = require(process.argv[1]); process.stdout.write(String(pkg.version || "unknown") + "\n");' "${APP_DIR}/package.json"
+}
+
+main() {
+  local command="${1:-help}"
+  if [[ $# -gt 0 ]]; then shift; fi
+  case "$command" in
+    update)
+      ensure_root
+      cmd_update "$@"
+      ;;
+    activation-code)
+      ensure_root
+      cmd_activation_code "$@"
+      ;;
+    info)
+      ensure_root
+      cmd_info "$@"
+      ;;
+    validate)
+      ensure_root
+      cmd_validate "$@"
+      ;;
+    restart)
+      ensure_root
+      cmd_restart "$@"
+      ;;
+    status)
+      cmd_status "$@"
+      ;;
+    version|--version|-v)
+      cmd_version
+      ;;
+    help|--help|-h)
+      usage
+      ;;
+    *)
+      printf 'خطا: دستور ناشناخته: %s\n\n' "$command" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+}
+
+main "$@"
