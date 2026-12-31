@@ -9,6 +9,7 @@ Use these shortcuts to jump straight to any section:
 - [Features](#features)
 - [Requirements](#requirements)
 - [Install](#install)
+  - [Prepare the server](#prepare-the-server)
   - [Install with a domain (HTTPS)](#install-with-a-domain-https)
   - [Install with the server IP](#install-with-the-server-ip)
   - [Interactive mode (asks everything)](#interactive-mode-asks-everything)
@@ -47,13 +48,21 @@ Use these shortcuts to jump straight to any section:
 
 ProxyGate has a single installer script, `scripts/install.sh`. It asks you in the terminal how you want to reach the panel and then asks for the remaining values.
 
-Each method below has its own copyable block. Copy the whole block for your setup and paste it into the server terminal; the first two lines fetch the project (skip them if you already have it) and the last line starts the installer.
+Every command is in its own block, so the copy button copies just that command.
+
+### Prepare the server
+
+Run this block once on a fresh server to install Git and fetch the project:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+git clone https://github.com/onlyoneiliya/ProxyGate.git
+cd ProxyGate
+```
 
 ### Install with a domain (HTTPS)
 
 ```bash
-git clone https://github.com/onlyoneiliya/ProxyGate.git
-cd ProxyGate
 sudo bash scripts/install.sh --ssl
 ```
 
@@ -66,8 +75,6 @@ sudo bash scripts/install.sh --ssl
 ### Install with the server IP
 
 ```bash
-git clone https://github.com/onlyoneiliya/ProxyGate.git
-cd ProxyGate
 sudo bash scripts/install.sh --no-ssl
 ```
 
@@ -80,8 +87,6 @@ sudo bash scripts/install.sh --no-ssl
 ### Interactive mode (asks everything)
 
 ```bash
-git clone https://github.com/onlyoneiliya/ProxyGate.git
-cd ProxyGate
 sudo bash scripts/install.sh
 ```
 
@@ -89,13 +94,15 @@ Without `--ssl` or `--no-ssl`, the script first asks which login method you want
 
 ### Non-interactive options
 
-Examples:
+Each example is in its own copyable block. The HTTPS example with a temp code (the default when no password is given):
 
 ```bash
 # HTTPS install with a temp code (default when no password is given)
 sudo bash scripts/install.sh --non-interactive --ssl --port 9443 \
   --domain panel.example.com --public-ip 203.0.113.10 --base-path /pg-my-secret
 ```
+
+The IP example with an explicit owner password:
 
 ```bash
 # IP install with an explicit owner password
@@ -122,28 +129,81 @@ sudo proxygate temp-code
 
 ## Update
 
+Check whether a newer release exists:
+
 ```bash
-sudo proxygate update --check   # only check whether a newer release exists
-sudo proxygate update           # install the latest GitHub release
+sudo proxygate update --check
+```
+
+Install the latest GitHub release:
+
+```bash
+sudo proxygate update
 ```
 
 `proxygate update` downloads the newest published release, backs up `/opt/proxygate` and the panel state to `/var/backups/proxygate/`, replaces only managed application files, runs the new release's state migration, restarts the `proxygate` service and checks `/api/meta` on the local panel port. If anything fails, application files, state and the service are rolled back automatically. Runtime data, environment files and the Caddy configuration are never overwritten. The last five update backups are kept.
 
-Useful flags: `--version v1.1.3` (specific tag), `--source <tarball-url>`, `--force` (reinstall the same or an older version).
+Useful flags: `--version v1.1.3` (specific tag), `--source <tarball-url>`, `--force` (reinstall the same or an older version). For example, install a specific release:
+
+```bash
+sudo proxygate update --version v1.1.3
+```
+
+Or reinstall the current release:
+
+```bash
+sudo proxygate update --force
+```
 
 ## CLI
 
-| Command | Description |
-| --- | --- |
-| `proxygate status` | Show the `proxygate` systemd service status |
-| `proxygate version` | Show the installed version |
-| `sudo proxygate info` | Show port, secret path, login links and owner activation state |
-| `sudo proxygate validate` | Check the state file and environment |
-| `sudo proxygate temp-code [--ttl-hours N]` | Issue a new temp code for the owner (1–720 hours) |
-| `sudo proxygate update [--check] [--version <tag>] [--source <url>] [--force]` | Self-update from GitHub releases |
-| `sudo proxygate restart` | Restart the panel service |
+Show the `proxygate` systemd service status:
 
-Service logs: `journalctl -u proxygate -f`.
+```bash
+proxygate status
+```
+
+Show the installed version:
+
+```bash
+proxygate version
+```
+
+Show port, secret path, login links and owner activation state:
+
+```bash
+sudo proxygate info
+```
+
+Check the state file and environment:
+
+```bash
+sudo proxygate validate
+```
+
+Issue a new temp code for the owner (1–720 hours):
+
+```bash
+sudo proxygate temp-code --ttl-hours 24
+```
+
+Self-update from GitHub releases:
+
+```bash
+sudo proxygate update
+```
+
+Restart the panel service:
+
+```bash
+sudo proxygate restart
+```
+
+Follow the service logs:
+
+```bash
+journalctl -u proxygate -f
+```
 
 ## Data and backups
 

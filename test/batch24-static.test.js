@@ -44,23 +44,40 @@ test('batch 24 install: one interactive installer script with separate copyable 
   assert.ok(updater.includes("'scripts/install.sh'"), 'updater chmods scripts/install.sh');
   assert.equal(/install-https|install-ip/.test(updater), false, 'updater no longer references removed scripts');
 
-  // README presents separate, copyable commands for each method while using the same script.
+  // README keeps the shared preparation steps in one block and puts every command in its own copyable block.
   const readme = read('README.md');
   assert.equal(/install-https\.sh|install-ip\.sh/.test(readme), false, 'README no longer mentions removed wrapper scripts');
   const bashBlocks = [...readme.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1].trim());
-  for (const command of ['sudo bash scripts/install.sh --ssl', 'sudo bash scripts/install.sh --no-ssl', 'sudo bash scripts/install.sh']) {
-    const block = bashBlocks.find((b) => b.split(/\r?\n/).includes(command));
-    assert.ok(block, `README has a dedicated copyable code block for: ${command}`);
-    const lines = block.split(/\r?\n/);
-    assert.ok(lines.includes('git clone https://github.com/onlyoneiliya/ProxyGate.git') && lines.includes('cd ProxyGate'), `the ${command} block is self-contained (clone + cd + install)`);
-    assert.equal(lines[lines.length - 1], command, `the ${command} block ends with the install command`);
+  const prepBlocks = bashBlocks.filter((b) => b.includes('git clone https://github.com/onlyoneiliya/ProxyGate.git'));
+  assert.equal(prepBlocks.length, 1, 'the clone/setup commands appear in exactly one shared block');
+  const prep = prepBlocks[0];
+  assert.ok(prep.includes('sudo apt-get update && sudo apt-get install -y git') && prep.includes('cd ProxyGate'), 'the shared prepare block contains apt, clone and cd');
+  assert.equal(prep.split(/\r?\n/).length, 3, 'the shared prepare block has three setup lines');
+  for (const command of [
+    'sudo bash scripts/install.sh --ssl',
+    'sudo bash scripts/install.sh --no-ssl',
+    'sudo bash scripts/install.sh',
+    'sudo proxygate temp-code',
+    'sudo proxygate update --check',
+    'sudo proxygate update',
+    'sudo proxygate update --version v1.1.3',
+    'sudo proxygate update --force',
+    'proxygate status',
+    'proxygate version',
+    'sudo proxygate info',
+    'sudo proxygate validate',
+    'sudo proxygate temp-code --ttl-hours 24',
+    'sudo proxygate restart',
+    'journalctl -u proxygate -f',
+  ]) {
+    assert.ok(bashBlocks.includes(command), `README has a dedicated single-command copyable block for: ${command}`);
   }
   const nonInteractive = bashBlocks.filter((b) => b.includes('--non-interactive'));
   assert.equal(nonInteractive.length, 2, 'non-interactive examples are split into two separate copyable blocks');
   assert.ok(nonInteractive.some((b) => b.includes('--ssl') && b.includes('--domain')) && nonInteractive.some((b) => b.includes('--no-ssl') && b.includes('PROXYGATE_OWNER_PASSWORD')), 'each non-interactive example has its own block');
   assert.ok(readme.includes('sudo bash scripts/install.sh --ssl') && readme.includes('sudo bash scripts/install.sh --no-ssl'), 'README shows the HTTPS and IP shortcuts');
   assert.ok(readme.includes('It asks you in the terminal') || readme.includes('asks you in the terminal'), 'README explains that the single script asks in the terminal');
-  assert.ok(readme.includes('Each method below has its own copyable block'), 'README explains that each method has its own copyable block');
+  assert.ok(readme.includes('Every command is in its own block'), 'README explains that every command has its own copy button');
 });
 
 test('batch 24 wording: "automatic" is removed from every SSL/HTTPS/certificate label', () => {
