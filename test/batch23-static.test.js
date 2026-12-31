@@ -118,7 +118,7 @@ test('batch 23 docs: English README with install script, update command and at m
   assert.ok(persian <= 5, `README is English (found ${persian} Persian characters)`);
   assert.ok(readme.includes('# ProxyGate'), 'README has the project title');
   assert.ok(readme.includes('git clone https://github.com/onlyoneiliya/ProxyGate.git'), 'README shows how to fetch the repo');
-  assert.ok(readme.includes('sudo bash scripts/install-https.sh') && readme.includes('sudo bash scripts/install-ip.sh'), 'README includes both separate install script commands');
+  assert.ok(readme.includes('sudo bash scripts/install.sh'), 'README includes the single install script command');
   assert.ok(readme.includes('sudo proxygate update'), 'README documents the self-update command');
   assert.ok(readme.includes('sudo proxygate activation-code'), 'README documents activation code regeneration');
   assert.ok(readme.includes('activation code'), 'README explains the install activation code flow');

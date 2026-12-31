@@ -214,7 +214,7 @@ function setReleasePermissions(root) {
     }
   };
   walk(root);
-  for (const rel of ['bin/proxygate', 'bin/proxygate-ssl', 'scripts/install.sh', 'scripts/install-https.sh', 'scripts/install-ip.sh']) {
+  for (const rel of ['bin/proxygate', 'bin/proxygate-ssl', 'scripts/install.sh']) {
     try { fs.chmodSync(path.join(root, rel), 0o755); } catch { /* ignore */ }
   }
   chownTree(root, 0, 0);

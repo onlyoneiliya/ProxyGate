@@ -18,45 +18,41 @@ function slugify(heading) {
     .replace(/\s/g, '-');
 }
 
-test('batch 24 install scripts: separate HTTPS and IP entry points over the shared engine', () => {
-  const https = read('scripts/install-https.sh');
-  const ip = read('scripts/install-ip.sh');
+test('batch 24 install: one interactive installer script with separate copyable README commands', () => {
+  // There is exactly one installer script again; no separate wrapper files.
+  const scripts = fs.readdirSync(path.join(ROOT, 'scripts')).filter((n) => n.endsWith('.sh')).sort();
+  assert.deepEqual(scripts, ['install.sh'], 'scripts/ contains only the single install.sh');
+  assert.equal(exists('scripts/install-https.sh'), false, 'scripts/install-https.sh is removed');
+  assert.equal(exists('scripts/install-ip.sh'), false, 'scripts/install-ip.sh is removed');
+
   const engine = read('scripts/install.sh');
-
-  for (const [name, source, flags] of [
-    ['install-https.sh', https, ['--ssl', '--login-mode domain']],
-    ['install-ip.sh', ip, ['--no-ssl', '--login-mode ip']],
-  ]) {
-    assert.ok(source.startsWith('#!/usr/bin/env bash'), `${name} is a bash script`);
-    assert.ok(source.includes('set -euo pipefail'), `${name} uses strict mode`);
-    assert.ok(source.includes('SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"'), `${name} resolves its own directory`);
-    assert.ok(source.includes('ENGINE="${SCRIPT_DIR}/install.sh"'), `${name} uses the sibling install.sh engine`);
-    assert.ok(source.includes('if [[ ! -f "$ENGINE" ]]; then'), `${name} checks that the engine exists`);
-    assert.ok(source.includes('exec bash "$ENGINE" "$@" ' + flags.join(' ')), `${name} forwards user flags and enforces ${flags.join(' ')}`);
-    assert.ok(!/\r/.test(source), `${name} uses LF line endings`);
-  }
-  assert.notEqual(https, ip, 'the two install scripts are separate files with different modes');
-  assert.equal(https.includes('--no-ssl'), false, 'the HTTPS entry point never disables HTTPS');
-  assert.equal(ip.includes('--ssl'), false, 'the IP entry point never enables HTTPS');
-
-  // The shared engine documents both entry points and its own guided mode.
-  assert.ok(engine.includes('sudo bash scripts/install-https.sh') && engine.includes('sudo bash scripts/install-ip.sh') && engine.includes('sudo bash scripts/install.sh'), 'install.sh help lists both entry points and itself');
-  assert.ok(engine.includes('install-https.sh [گزینه‌ها]') && engine.includes('install-ip.sh [گزینه‌ها]'), 'install.sh usage documents the dedicated scripts');
-  assert.ok(engine.includes('chmod 0755 "${APP_DIR}/scripts/"*.sh'), 'deployed scripts keep their executable bit');
+  assert.ok(engine.startsWith('#!/usr/bin/env bash'), 'install.sh is a bash script');
+  assert.ok(engine.includes('set -Eeuo pipefail'), 'install.sh uses strict mode');
   assert.ok(!/\r/.test(engine), 'install.sh uses LF line endings');
+  assert.ok(engine.includes('sudo bash scripts/install.sh [گزینه‌ها]'), 'install.sh usage shows the single script');
+  assert.equal(/install-https|install-ip/.test(engine), false, 'install.sh no longer references separate wrapper scripts');
+  // Interactive method prompt in the terminal, with both choices.
+  assert.ok(engine.includes('روش ورود به پنل را انتخاب کنید:'), 'installer asks for the login method in the terminal');
+  assert.ok(engine.includes("1) دامنه با HTTPS (Let's Encrypt) — ورود فقط از طریق دامنه"), 'installer offers the domain + HTTPS choice');
+  assert.ok(engine.includes('2) IP سرور (HTTP) — ورود فقط از طریق IP'), 'installer offers the server IP choice');
+  assert.ok(engine.includes('if [[ -z "$SSL_CHOICE" && -z "${FLAG_LOGIN_MODE:-}" ]]; then'), 'the method question is asked unless --ssl/--no-ssl/--login-mode presets it');
+  assert.ok(engine.includes('--ssl) SSL_CHOICE="yes"; shift ;;') && engine.includes('--no-ssl) SSL_CHOICE="no"; shift ;;'), 'install.sh accepts --ssl and --no-ssl');
+  assert.ok(engine.includes('chmod 0755 "${APP_DIR}/scripts/"*.sh'), 'deployed installer keeps its executable bit');
 
-  // The updater marks all installer scripts executable after copying a release.
+  // The updater marks the single installer script executable after copying a release.
   const updater = read('src/update.js');
-  for (const rel of ['scripts/install.sh', 'scripts/install-https.sh', 'scripts/install-ip.sh']) {
-    assert.ok(updater.includes(`'${rel}'`), `updater chmods ${rel}`);
-  }
+  assert.ok(updater.includes("'scripts/install.sh'"), 'updater chmods scripts/install.sh');
+  assert.equal(/install-https|install-ip/.test(updater), false, 'updater no longer references removed scripts');
 
-  // README uses the two separate commands and no longer tells users to run the engine directly.
+  // README presents separate, copyable commands for each method while using the same script.
   const readme = read('README.md');
-  assert.ok(readme.includes('sudo bash scripts/install-https.sh'), 'README documents the HTTPS install command');
-  assert.ok(readme.includes('sudo bash scripts/install-ip.sh'), 'README documents the IP install command');
-  assert.equal(/^sudo bash scripts\/install\.sh\b/m.test(readme), false, 'README no longer presents the generic engine as the install command');
-  assert.ok(readme.includes('Running `sudo bash scripts/install.sh` directly is also supported'), 'README keeps the engine note as a fallback, not as the main command');
+  assert.equal(/install-https\.sh|install-ip\.sh/.test(readme), false, 'README no longer mentions removed wrapper scripts');
+  const bashBlocks = [...readme.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1].trim());
+  for (const command of ['sudo bash scripts/install.sh --ssl', 'sudo bash scripts/install.sh --no-ssl', 'sudo bash scripts/install.sh']) {
+    assert.ok(bashBlocks.includes(command), `README has a dedicated copyable code block for: ${command}`);
+  }
+  assert.ok(readme.includes('sudo bash scripts/install.sh --ssl') && readme.includes('sudo bash scripts/install.sh --no-ssl'), 'README shows the HTTPS and IP shortcuts');
+  assert.ok(readme.includes('It asks you in the terminal') || readme.includes('asks you in the terminal'), 'README explains that the single script asks in the terminal');
 });
 
 test('batch 24 wording: "automatic" is removed from every SSL/HTTPS/certificate label', () => {
@@ -184,17 +180,15 @@ test('batch 24 README: clickable contents shortcuts at the top match every secti
   // The README keeps its English, screenshot and license constraints from batch 23.
   assert.ok((readme.match(/[\u0600-\u06FF]/g) || []).length <= 5, 'README stays English');
   assert.ok(readme.includes('docs/screenshots/dashboard.png') && readme.includes('docs/screenshots/inbounds.png') && readme.includes('docs/screenshots/users.png'), 'README references the three screenshots');
-  assert.ok(readme.includes('--version v1.1.1'), 'README update example uses the current version');
+  assert.ok(readme.includes('--version v1.1.2'), 'README update example uses the current version');
 });
 
 test('batch 24 version and asset cache-busts', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.1.1');
+  assert.equal(pkg.version, '1.1.2');
   const indexHtml = read('src/static/index.html');
   assert.ok(indexHtml.includes('assets/styles.css?v=19'), 'styles cache-bust stays at v=19');
-  assert.ok(indexHtml.includes('assets/i18n.js?v=22'), 'i18n cache-bust bumped to v=22');
-  assert.ok(indexHtml.includes('assets/app.js?v=24'), 'app cache-bust bumped to v=24');
-  for (const rel of ['scripts/install-https.sh', 'scripts/install-ip.sh']) {
-    assert.ok(exists(rel), `${rel} exists`);
-  }
+  assert.ok(indexHtml.includes('assets/i18n.js?v=22'), 'i18n cache-bust stays at v=22');
+  assert.ok(indexHtml.includes('assets/app.js?v=24'), 'app cache-bust stays at v=24');
+  assert.ok(exists('scripts/install.sh'), 'the single install.sh exists');
 });

@@ -11,6 +11,7 @@ Use these shortcuts to jump straight to any section:
 - [Install](#install)
   - [Install with a domain (HTTPS)](#install-with-a-domain-https)
   - [Install with the server IP](#install-with-the-server-ip)
+  - [Interactive mode (asks everything)](#interactive-mode-asks-everything)
   - [Non-interactive options](#non-interactive-options)
   - [Activation code](#activation-code)
 - [Update](#update)
@@ -44,12 +45,7 @@ Use these shortcuts to jump straight to any section:
 
 ## Install
 
-There are two separate install scripts — pick the one that matches how you want to reach the panel:
-
-- `scripts/install-https.sh` for a **domain with HTTPS** (Let's Encrypt via Caddy, domain-only sign-in).
-- `scripts/install-ip.sh` for the **server IP** (plain HTTP, IP-only sign-in).
-
-Both are thin entry points over the shared installer engine (`scripts/install.sh`) and accept the same flags. On a fresh server, clone the repository once:
+ProxyGate has a single installer script, `scripts/install.sh`. It asks you in the terminal how you want to reach the panel and then asks for the remaining values. On a fresh server, copy and run this block once to get the files:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
@@ -57,13 +53,15 @@ git clone https://github.com/onlyoneiliya/ProxyGate.git
 cd ProxyGate
 ```
 
+Then copy the command that matches your setup.
+
 ### Install with a domain (HTTPS)
 
 ```bash
-sudo bash scripts/install-https.sh
+sudo bash scripts/install.sh --ssl
 ```
 
-The panel is served over HTTPS on one public panel port and sign-in is allowed only through the domain. The wizard asks for:
+`--ssl` presets the login method to **domain with HTTPS** (Let's Encrypt via Caddy, domain-only sign-in) and the wizard still asks you in the terminal for:
 
 1. **Panel port** (the single public port for HTTPS).
 2. **Domain** (its A/AAAA record must point to this server; ports 80 and 443 must be open).
@@ -72,35 +70,43 @@ The panel is served over HTTPS on one public panel port and sign-in is allowed o
 ### Install with the server IP
 
 ```bash
-sudo bash scripts/install-ip.sh
+sudo bash scripts/install.sh --no-ssl
 ```
 
-The panel runs without HTTPS and sign-in is allowed only through the server IP. The wizard asks for:
+`--no-ssl` presets the login method to **server IP** (plain HTTP, IP-only sign-in) and the wizard still asks you in the terminal for:
 
 1. **Panel port**.
 2. **Public IP**.
 3. An optional **secret base path** (random if left empty).
 
+### Interactive mode (asks everything)
+
+```bash
+sudo bash scripts/install.sh
+```
+
+Without `--ssl` or `--no-ssl`, the script first asks which login method you want in the terminal (1: domain with HTTPS, 2: server IP) and then asks for the port, domain/public IP and secret base path.
+
 ### Non-interactive options
 
-Both scripts forward every argument to the installer. Examples:
+Examples:
 
 ```bash
 # HTTPS install with an activation code (default when no password is given)
-sudo bash scripts/install-https.sh --non-interactive --port 9443 \
+sudo bash scripts/install.sh --non-interactive --ssl --port 9443 \
   --domain panel.example.com --public-ip 203.0.113.10 --base-path /pg-my-secret
 
 # IP install with an explicit owner password
-sudo PROXYGATE_OWNER_PASSWORD='Str0ngPass1' bash scripts/install-ip.sh \
-  --non-interactive --port 8080 --public-ip 203.0.113.10 --base-path /pg-my-secret
+sudo PROXYGATE_OWNER_PASSWORD='Str0ngPass1' bash scripts/install.sh --non-interactive --no-ssl \
+  --port 8080 --public-ip 203.0.113.10 --base-path /pg-my-secret
 ```
 
-- `install-https.sh` always applies `--ssl --login-mode domain`; `install-ip.sh` always applies `--no-ssl --login-mode ip`.
+- `--ssl` forces domain-only login (`--login-mode domain`); `--no-ssl` disables HTTPS (without a domain the login mode defaults to `ip`).
 - `--password <value>` (or `PROXYGATE_OWNER_PASSWORD`) sets the owner password directly instead of issuing an activation code.
+- `--login-mode domain|ip|both` sets the login mode explicitly (HTTPS always enforces `domain`).
 - Other options: `--reset` (rebuild state; wipes inbounds and users), `--upgrade-telemt`, `--telemt-version <ver>`, `--no-firewall`.
-- Running `sudo bash scripts/install.sh` directly is also supported: it asks which login method to use and accepts `--ssl`, `--no-ssl` and `--login-mode domain|ip|both`.
 
-Run `sudo bash scripts/install-https.sh --help` or `sudo bash scripts/install-ip.sh --help` for the full option list.
+Run `sudo bash scripts/install.sh --help` for the full option list.
 
 ### Activation code
 
@@ -121,7 +127,7 @@ sudo proxygate update           # install the latest GitHub release
 
 `proxygate update` downloads the newest published release, backs up `/opt/proxygate` and the panel state to `/var/backups/proxygate/`, replaces only managed application files, runs the new release's state migration, restarts the `proxygate` service and checks `/api/meta` on the local panel port. If anything fails, application files, state and the service are rolled back automatically. Runtime data, environment files and the Caddy configuration are never overwritten. The last five update backups are kept.
 
-Useful flags: `--version v1.1.1` (specific tag), `--source <tarball-url>`, `--force` (reinstall the same or an older version).
+Useful flags: `--version v1.1.2` (specific tag), `--source <tarball-url>`, `--force` (reinstall the same or an older version).
 
 ## CLI
 
@@ -161,7 +167,7 @@ Backups created in the panel are encrypted with the server's internal backup key
 src/            server, auth, state, inbounds, engines, backups, Telegram, updater, CLI
 src/static/     dependency-free web UI (app.js, i18n.js, styles.css, fonts)
 bin/            proxygate CLI wrapper and proxygate-ssl Caddy helper
-scripts/        install-https.sh, install-ip.sh and the shared install.sh engine
+scripts/        install.sh (single interactive installer for HTTPS or IP setups)
 test/           Node test suite (API, engines, settings, activation, updater)
 docs/screenshots/  panel screenshots used in this README
 ```

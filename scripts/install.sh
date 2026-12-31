@@ -7,30 +7,28 @@
 # service, the management CLI (proxygate), the SSL helper + sudoers rule, and
 # optionally applies HTTPS for a domain.
 #
-# This file is the shared installer engine. Run one of the dedicated entry
-# points from a checkout / extracted archive:
-#   sudo bash scripts/install-https.sh   # domain + HTTPS (domain-only sign-in)
-#   sudo bash scripts/install-ip.sh      # server IP (HTTP, no SSL)
-#   sudo bash scripts/install.sh         # generic: asks which method to use
+# Run from a checkout / extracted archive:
+#   sudo bash scripts/install.sh
 #
-# The dedicated scripts call this engine with --ssl/--no-ssl and the matching
-# --login-mode, then forward every extra argument.
-#
-# Fresh interactive install flow:
-#   1) login method: domain with HTTPS, or server IP (fixed by the chosen script)
+# Fresh interactive install flow (everything is asked in the terminal):
+#   1) login method: domain with HTTPS, or server IP
 #   2) choose the panel port
 #   3) domain (when HTTPS was chosen) -> public IP -> secret base path
 #   4) after installation the summary prints the login link and a temporary
 #      owner activation code; on first sign-in the owner enters that code and
 #      chooses their own username and password.
 #
+# The login-method question is skipped when --ssl or --no-ssl is passed (for
+# example `sudo bash scripts/install.sh --ssl`); the remaining values are still
+# asked interactively unless --non-interactive is used.
+#
 # Non-interactive examples:
 #   # HTTPS install, activation-code mode (default when no password is supplied)
-#   sudo bash scripts/install-https.sh --non-interactive --port 9443 \
+#   sudo bash scripts/install.sh --non-interactive --port 9443 --ssl \
 #        --domain panel.example.com --public-ip 203.0.113.10 --base-path /pg-my-secret
 #   # IP install with an explicit owner password
-#   sudo PROXYGATE_OWNER_PASSWORD='Str0ngPass!' bash scripts/install-ip.sh \
-#        --non-interactive --port 8080 --public-ip 203.0.113.10 --base-path /pg-my-secret
+#   sudo PROXYGATE_OWNER_PASSWORD='Str0ngPass!' bash scripts/install.sh \
+#        --non-interactive --port 8080 --no-ssl --public-ip 203.0.113.10 --base-path /pg-my-secret
 # =============================================================================
 set -Eeuo pipefail
 
@@ -95,19 +93,15 @@ usage() {
 نصب‌کننده ProxyGate برای Ubuntu 22.04+ و Debian 12+ (فقط لینوکس، با دسترسی root)
 
 استفاده:
-  sudo bash scripts/install-https.sh [گزینه‌ها]   نصب با دامنه و HTTPS (ورود فقط از دامنه)
-  sudo bash scripts/install-ip.sh [گزینه‌ها]      نصب با IP سرور (بدون HTTPS، ورود فقط با IP)
-  sudo bash scripts/install.sh [گزینه‌ها]         موتور مشترک نصب (روش ورود را می‌پرسد)
+  sudo bash scripts/install.sh [گزینه‌ها]
 
 گزینه‌ها:
   --port <1-65535>          پورت پنل (پیش‌فرض: 8080)
   --base-path <path>        مسیر مخفی پنل، مثلاً /pg-my-secret (پیش‌فرض: تولید تصادفی /pg-xxxxxxxxxxxxxxxx)
   --public-ip <ip>          IP عمومی سرور (پیش‌فرض: تشخیص خودکار از اینترنت)
   --domain <name>           دامنهٔ پنل برای HTTPS، مثلاً panel.example.com
-  --ssl                     فعال‌سازی HTTPS با Caddy (نیازمند --domain؛ ورود فقط از طریق دامنه؛
-                            install-https.sh این گزینه را خودش اضافه می‌کند)
-  --no-ssl                  غیرفعال‌کردن HTTPS (ورود از طریق IP یا دامنه، بدون HTTPS؛
-                            install-ip.sh این گزینه را خودش اضافه می‌کند)
+  --ssl                     فعال‌سازی HTTPS با Caddy (نیازمند --domain؛ ورود فقط از طریق دامنه)
+  --no-ssl                  غیرفعال‌کردن HTTPS (ورود از طریق IP یا دامنه، بدون HTTPS)
   --login-mode <mode>       روش ورود اولیه: domain، ip یا both (پیش‌فرض: با HTTPS → domain، بدون دامنه → ip، با دامنهٔ بدون SSL → both)
   --password <value>        رمز عبور مدیر اصلی (اختیاری؛ یا متغیر PROXYGATE_OWNER_PASSWORD). اگر مشخص نشود،
                             نصب‌کننده یک کد فعال‌سازی موقت می‌سازد و مدیر اصلی در اولین ورود نام کاربری و رمز عبور را انتخاب می‌کند.
@@ -119,9 +113,10 @@ usage() {
   -h, --help                نمایش همین راهنما
 
 ترتیب پرسش‌ها در نصب تازه:
-  install-https.sh: پورت پنل → دامنه → IP عمومی → مسیر مخفی پنل
-  install-ip.sh:    پورت پنل → IP عمومی → مسیر مخفی پنل
-  install.sh:       روش ورود (دامنه با HTTPS یا IP) → پورت پنل → دامنه (در صورت HTTPS) → IP عمومی → مسیر مخفی پنل
+  ۱) روش ورود: دامنه با HTTPS یا IP سرور
+  ۲) پورت پنل
+  ۳) دامنه (در صورت انتخاب HTTPS)، IP عمومی و مسیر مخفی پنل
+(اگر --ssl یا --no-ssl بدهید، پرسش روش ورود حذف می‌شود و بقیهٔ مقادیر همچنان در ترمینال پرسیده می‌شوند.)
 پس از نصب، لینک ورود و «کد فعال‌سازی موقت» نمایش داده می‌شود؛ در اولین ورود،
 کد را وارد کنید و نام کاربری و رمز عبور مدیر اصلی را خودتان انتخاب کنید.
 ساخت کد جدید: sudo proxygate activation-code
