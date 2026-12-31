@@ -142,7 +142,7 @@ function createInitialState({
     owner: {
       username: 'admin',
       passwordHash: passwordHash || '',
-      // Owners created with a password are ready to sign in; activation-code
+      // Owners created with a password are ready to sign in; temp-code
       // installs start unactivated until the owner picks credentials.
       activated: Boolean(passwordHash),
       activation: null,
@@ -204,8 +204,8 @@ function ensureStateShape(state) {
   state.owner.username = ownerName;
   // First-run activation: existing owners with a password hash (and every
   // older state/backup) are already activated. Installs created with a
-  // temporary activation code stay unactivated until the owner chooses a
-  // username and password; only the activation code hash is kept on disk.
+  // temp code stay unactivated until the owner chooses a
+  // username and password; only the temp code hash is kept on disk.
   const ownerPasswordValid = typeof state.owner.passwordHash === 'string' && state.owner.passwordHash.startsWith('scrypt$');
   const storedActivation = isPlainObject(state.owner.activation) ? state.owner.activation : null;
   const activationHashValid = Boolean(storedActivation && typeof storedActivation.codeHash === 'string' && storedActivation.codeHash.startsWith('scrypt$'));

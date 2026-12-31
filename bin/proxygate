@@ -8,7 +8,7 @@
 # service user for operations that read or write the panel state.
 #
 #   sudo proxygate update [--check] [--version <tag>] [--source <url>] [--force]
-#   sudo proxygate activation-code [--ttl-hours <1-720>]
+#   sudo proxygate temp-code [--ttl-hours <1-720>]
 #   sudo proxygate info
 #   sudo proxygate validate
 #   sudo proxygate restart
@@ -60,7 +60,7 @@ ProxyGate — مدیریت پنل از خط فرمان
 
 استفاده:
   sudo proxygate update [--check] [--version <tag>] [--source <url>] [--force]
-  sudo proxygate activation-code [--ttl-hours <1-720>]
+  sudo proxygate temp-code [--ttl-hours <1-720>]
   sudo proxygate info
   sudo proxygate validate
   sudo proxygate restart
@@ -73,7 +73,7 @@ ProxyGate — مدیریت پنل از خط فرمان
                    همگام‌سازی state، راه‌اندازی مجدد سرویس و بررسی سلامت؛
                    در صورت خطا نسخه و وضعیت قبلی به‌صورت خودکار برمی‌گردد.
                    --check فقط بررسی می‌کند و چیزی را تغییر نمی‌دهد.
-  activation-code  ساخت کد فعال‌سازی موقت جدید برای اولین ورود مدیر اصلی
+  temp-code        ساخت کد موقت جدید برای اولین ورود مدیر اصلی
                    (سرویس در این مدت کوتاه متوقف و سپس دوباره راه‌اندازی می‌شود).
   info             نمایش پورت، مسیر مخفی، وضعیت فعال‌سازی و لینک‌های ورود.
   validate         بررسی سلامت فایل وضعیت و تنظیمات محیطی.
@@ -124,7 +124,7 @@ cmd_activation_code() {
   if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet "$SERVICE_NAME" 2>/dev/null; then
     was_active="yes"
     if ! systemctl stop "$SERVICE_NAME"; then
-      printf 'خطا: توقف سرویس %s برای ساخت کد فعال‌سازی ممکن نشد.\n' "$SERVICE_NAME" >&2
+      printf 'خطا: توقف سرویس %s برای ساخت کد موقت ممکن نشد.\n' "$SERVICE_NAME" >&2
       exit 1
     fi
   fi
@@ -188,7 +188,7 @@ main() {
       ensure_root
       cmd_update "$@"
       ;;
-    activation-code)
+    temp-code|activation-code)
       ensure_root
       cmd_activation_code "$@"
       ;;

@@ -40,24 +40,25 @@ test('batch 23 UI: activation form, login refactor and removed inbounds descript
   assert.equal(appSource.includes('Inbounds are only for ports, protocols and tunnels'), false);
   assert.ok(appSource.includes('این اینباند فقط نقش کانتینر و تانل را دارد'), 'inbound modal note is kept');
 
-  assert.ok(indexHtml.includes('assets/styles.css?v=19') && indexHtml.includes('assets/i18n.js?v=22') && indexHtml.includes('assets/app.js?v=24'), 'batch 24 cache-busts are in place');
+  assert.ok(indexHtml.includes('assets/styles.css?v=19') && indexHtml.includes('assets/i18n.js?v=23') && indexHtml.includes('assets/app.js?v=25'), 'batch 25 cache-busts are in place');
 
-  // The bilingual dictionary covers the new activation/login strings.
+  // The bilingual dictionary covers the temp-code/login strings.
   for (const [fa, en] of [
     ['فعال‌سازی مدیر اصلی', 'Activate owner account'],
-    ['کد فعال‌سازی موقت', 'Temporary activation code'],
+    ['کد موقت', 'Temp code'],
     ['نام کاربری مدیر اصلی', 'Owner username'],
     ['تکرار رمز عبور', 'Repeat password'],
     ['فعال‌سازی و ورود', 'Activate & sign in'],
-    ['کد فعال‌سازی نادرست است.', 'The activation code is incorrect.'],
-    ['کد فعال‌سازی را وارد کنید.', 'Enter the activation code.'],
+    ['کد موقت نادرست است.', 'The temp code is incorrect.'],
+    ['کد موقت را وارد کنید.', 'Enter the temp code.'],
     ['رمز عبور و تکرار آن یکسان نیستند.', 'Passwords do not match.'],
-    ['این اولین ورود شماست. کد فعال‌سازی موقت را که پس از نصب دریافت کردید وارد کنید و نام کاربری و رمز عبور دلخواه خود را برای مدیر اصلی انتخاب کنید.', 'This is your first sign-in. Enter the temporary activation code you received after installation and choose the owner username and password.'],
+    ['این اولین ورود شماست. کد موقت را که پس از نصب دریافت کردید وارد کنید و نام کاربری و رمز عبور دلخواه خود را برای مدیر اصلی انتخاب کنید.', 'This is your first sign-in. Enter the temp code you received after installation and choose the owner username and password.'],
   ]) {
     assert.equal(i18n.dictionary[fa], en, `English translation exists for ${fa}`);
     assert.equal(i18n.translate(fa), en, `translator covers ${fa}`);
   }
-  assert.equal(i18n.translate('کد فعال‌سازی نادرست است.') === 'کد فعال‌سازی نادرست است.', false, 'activation error text translates to English');
+  assert.equal(i18n.translate('کد موقت نادرست است.') === 'کد موقت نادرست است.', false, 'temp-code error text translates to English');
+  assert.equal(/activation code|کد فعال‌سازی/i.test(appSource + read('src/static/i18n.js')), false, 'user-facing UI and dictionary no longer say activation code');
 });
 
 test('batch 23 manager CLI and installer: activation-first flow, wrapper and self-update hooks', () => {
@@ -65,16 +66,17 @@ test('batch 23 manager CLI and installer: activation-first flow, wrapper and sel
   const wrapper = read('bin/proxygate');
   const sslHelper = read('bin/proxygate-ssl');
 
-  // Wrapper: root re-exec, service-user state commands, update + activation-code + service commands.
+  // Wrapper: root re-exec, service-user state commands, update + temp-code + service commands.
   assert.ok(wrapper.startsWith('#!/usr/bin/env bash'), 'wrapper is a bash script');
   assert.ok(wrapper.includes('exec sudo -- "$SELF" "${ORIG_ARGS[@]}"'), 'wrapper re-execs itself through sudo when not root');
   assert.ok(wrapper.includes('runuser -u "$APP_USER" -- env'), 'state commands run as the proxygate service user');
   assert.ok(wrapper.includes('CLI="${APP_DIR}/src/cli.js"') && wrapper.includes('APP_DIR="${PROXYGATE_APP_DIR:-/opt/proxygate}"'), 'wrapper defaults to /opt/proxygate');
-  for (const command of ['update)', 'activation-code)', 'info)', 'validate)', 'restart)', 'status)', 'version|--version|-v)']) {
+  for (const command of ['update)', 'temp-code|activation-code)', 'info)', 'validate)', 'restart)', 'status)', 'version|--version|-v)']) {
     assert.ok(wrapper.includes(command), `wrapper handles ${command}`);
   }
   assert.ok(wrapper.includes('exec "$NODE_BIN" "$CLI" update "$@"'), 'update runs the root CLI updater');
-  assert.ok(wrapper.includes('systemctl stop "$SERVICE_NAME"') && wrapper.includes('systemctl start "$SERVICE_NAME"'), 'activation-code briefly stops and restarts the service so the new hash is loaded');
+  assert.ok(wrapper.includes('systemctl stop "$SERVICE_NAME"') && wrapper.includes('systemctl start "$SERVICE_NAME"'), 'temp-code briefly stops and restarts the service so the new hash is loaded');
+  assert.equal(wrapper.includes('activation-code  ساخت'), false, 'wrapper help only advertises temp-code');
   assert.ok(wrapper.includes('systemctl restart "$SERVICE_NAME"'), 'restart command restarts the service');
   assert.ok(wrapper.includes("\"$NODE_BIN\" -e 'const pkg = require(process.argv[1]); process.stdout.write(String(pkg.version || \"unknown\") + \"\\n\");'") && !wrapper.includes("\"$NODE_BIN\" -p 'const pkg"), 'version prints only the version number (-p would also echo true)');
 
@@ -96,9 +98,10 @@ test('batch 23 manager CLI and installer: activation-first flow, wrapper and sel
   assert.equal(install.includes('read -r -s -p "رمز عبور مدیر اصلی'), false, 'interactive install no longer asks for an owner password');
   assert.ok(install.includes('args+=(--activation)'), 'init runs in activation mode');
   assert.ok(install.includes('--login-mode "$LOGIN_MODE"'), 'init receives the selected login mode');
-  assert.ok(install.includes('sed -n \'s/^کد فعال‌سازی موقت: //p\''), 'installer captures the temporary activation code');
-  assert.ok(install.includes('printf \'  کد فعال‌سازی موقت: %s\\n\' "$ACTIVATION_CODE"'), 'installer summary prints the activation code');
-  assert.ok(install.includes('sudo proxygate activation-code'), 'installer tells the owner how to regenerate the code');
+  assert.ok(install.includes('sed -n \'s/^کد موقت: //p\''), 'installer captures the temp code');
+  assert.ok(install.includes('printf \'  کد موقت: %s\\n\' "$ACTIVATION_CODE"'), 'installer summary prints the temp code');
+  assert.ok(install.includes('sudo proxygate temp-code'), 'installer tells the owner how to regenerate the temp code');
+  assert.equal(/activation code|activation-code|کد فعال‌سازی/i.test(install), false, 'installer no longer says activation code');
   assert.ok(install.includes('sudo proxygate update --check') && install.includes('به‌روزرسانی: sudo proxygate update'), 'installer summary mentions the update command');
   assert.ok(install.includes('CLI_PATH="/usr/local/bin/proxygate"') && install.includes('install -o root -g root -m 0755 "${SRC_DIR}/bin/proxygate" "$CLI_PATH"'), 'installer installs the proxygate wrapper globally');
   assert.ok(install.includes('--login-mode) need_value "$@"; LOGIN_MODE="$2"; FLAG_LOGIN_MODE="yes"; shift 2 ;;'), 'installer accepts --login-mode');
@@ -120,8 +123,9 @@ test('batch 23 docs: English README with install script, update command and at m
   assert.ok(readme.includes('git clone https://github.com/onlyoneiliya/ProxyGate.git'), 'README shows how to fetch the repo');
   assert.ok(readme.includes('sudo bash scripts/install.sh'), 'README includes the single install script command');
   assert.ok(readme.includes('sudo proxygate update'), 'README documents the self-update command');
-  assert.ok(readme.includes('sudo proxygate activation-code'), 'README documents activation code regeneration');
-  assert.ok(readme.includes('activation code'), 'README explains the install activation code flow');
+  assert.ok(readme.includes('sudo proxygate temp-code'), 'README documents temp code regeneration');
+  assert.ok(readme.includes('temp code'), 'README explains the install temp code flow');
+  assert.equal(/activation code|activation-code|کد فعال‌سازی/i.test(readme), false, 'README no longer says activation code');
   assert.ok(readme.includes('HTTPS') && readme.includes('IP'), 'README explains the HTTPS vs IP login choice');
   assert.ok(readme.includes('MIT') && fs.existsSync(path.join(ROOT, 'LICENSE')), 'README and LICENSE agree on MIT');
 

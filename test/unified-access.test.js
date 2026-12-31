@@ -221,7 +221,7 @@ test('unified access: enabling HTTPS moves Node to loopback, blocks IP login and
   assert.deepEqual(panelAfter.data.address, { panelPort: publicPort, basePath: '/pg-testpanel' });
   const shell = await httpGet(`${publicBaseUrl}${env.basePath}/`);
   assert.equal(shell.status, 200);
-  assert.ok(shell.text.includes('assets/app.js?v=24'), 'the panel shell is served on the unified public port');
+  assert.ok(shell.text.includes('assets/app.js?v=25'), 'the panel shell is served on the unified public port');
 });
 
 test('unified access: certificate probe failure rolls back to HTTP on the public panel port', async (t) => {

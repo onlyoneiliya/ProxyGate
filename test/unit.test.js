@@ -1852,7 +1852,7 @@ test('i18n: bilingual translator covers Persian UI text, placeholders and langua
   // Batch 22: one unified public panel port; HTTPS disables IP sign-in completely
   // (its cache-busts are superseded by batch 23 below).
   // Batch 23: login/activation UI + removed inbounds page description.
-  assert.ok(indexHtml.includes('assets/styles.css?v=19') && indexHtml.includes('assets/app.js?v=24') && indexHtml.includes('assets/i18n.js?v=22'), 'batch 24 cache-busts app and i18n');
+  assert.ok(indexHtml.includes('assets/styles.css?v=19') && indexHtml.includes('assets/app.js?v=25') && indexHtml.includes('assets/i18n.js?v=23'), 'batch 25 cache-busts app and i18n');
   assert.equal(appSource.includes('id="a-https-port"'), false, 'the separate HTTPS port field is removed from the access form');
   assert.equal(appSource.includes("form.querySelector('#a-https-port')"), false, 'submitAccessForm no longer reads an HTTPS port');
   assert.ok(appSource.includes('httpsExample') && appSource.includes('panelPort !== 443'), 'the access guide example reflects the unified panel port');

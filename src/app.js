@@ -718,7 +718,7 @@ class Application {
     const ownerName = ownerUsername(state);
     const usernameNormalized = normalizeUsername(usernameRaw);
     if (ownerActivationRequired(state) && usernameNormalized === ownerName) {
-      throw new HttpError(409, 'حساب مدیر اصلی هنوز فعال نشده است؛ ابتدا کد فعال‌سازی موقت را وارد کنید و نام کاربری و رمز عبور را انتخاب کنید.', 'owner_activation_required');
+      throw new HttpError(409, 'حساب مدیر اصلی هنوز فعال نشده است؛ ابتدا کد موقت را وارد کنید و نام کاربری و رمز عبور را انتخاب کنید.', 'owner_activation_required');
     }
     let principal = null;
     if (usernameRaw) {
@@ -775,17 +775,17 @@ class Application {
     }
     const activation = isPlainObject(state.owner.activation) ? state.owner.activation : null;
     if (!activation || typeof activation.codeHash !== 'string' || !activation.codeHash.startsWith('scrypt$')) {
-      throw new HttpError(409, 'کد فعال‌سازی در دسترس نیست. با دستور «sudo proxygate activation-code» کد جدید بسازید.', 'activation_unavailable');
+      throw new HttpError(409, 'کد موقت در دسترس نیست. با دستور «sudo proxygate temp-code» کد جدید بسازید.', 'activation_unavailable');
     }
     if (activation.expiresAt && Date.parse(activation.expiresAt) <= Date.now()) {
-      throw new HttpError(410, 'کد فعال‌سازی منقضی شده است. با دستور «sudo proxygate activation-code» کد جدید بسازید.', 'activation_expired');
+      throw new HttpError(410, 'کد موقت منقضی شده است. با دستور «sudo proxygate temp-code» کد جدید بسازید.', 'activation_expired');
     }
     const code = typeof body.code === 'string' ? body.code : '';
     if (!verifyActivationCode(code, activation.codeHash)) {
       this.activationLimiter.recordFailure(ip);
       addAudit(state, 'anonymous', 'auth.owner_activation_failed', `ip=${ip}`);
       this.store.save();
-      throw new HttpError(401, 'کد فعال‌سازی نادرست است.', 'invalid_activation_code');
+      throw new HttpError(401, 'کد موقت نادرست است.', 'invalid_activation_code');
     }
     if (typeof body.username !== 'string') {
       throw new HttpError(400, 'نام کاربری معتبر نیست.', 'invalid_owner_username');

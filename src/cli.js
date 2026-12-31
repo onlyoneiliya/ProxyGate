@@ -29,16 +29,16 @@ function printHelp() {
     'ProxyGate — پنل مدیریت پروکسی SOCKS5 و MTProto',
     '',
     'دستورها:',
-    '  init             ساخت فایل وضعیت اولیه (کد فعال‌سازی موقت یا رمز مدیر اصلی، پورت، مسیر پنل، دامنه و IP)',
+    '  init             ساخت فایل وضعیت اولیه (کد موقت یا رمز مدیر اصلی، پورت، مسیر پنل، دامنه و IP)',
     '  serve            اجرای پنل و همه اینباندهای فعال',
     '  info             نمایش مسیر پنل، پورت، وضعیت فعال‌سازی و لینک‌های ورود',
     '  validate         بررسی سلامت فایل وضعیت و تنظیمات محیطی',
-    '  activation-code  ساخت کد فعال‌سازی موقت جدید برای مدیر اصلی (تا اولین ورود)',
+    '  temp-code        ساخت کد موقت جدید برای مدیر اصلی (تا اولین ورود)',
     '  update           به‌روزرسانی پنل از آخرین انتشار GitHub (با پشتیبان‌گیری و بازگردانی خودکار)',
     '',
     'گزینه‌های init:',
     '  --activation            ساخت حساب مدیر اصلی در حالت فعال‌سازی با کد موقت (بدون رمز عبور)',
-    '  --activation-ttl-hours  مدت اعتبار کد فعال‌سازی (۱ تا ۷۲۰ ساعت؛ پیش‌فرض ۷۲)',
+    '  --activation-ttl-hours  مدت اعتبار کد موقت (۱ تا ۷۲۰ ساعت؛ پیش‌فرض ۷۲)',
     '  --login-mode <mode>     روش ورود اولیه: domain، ip یا both (پیش‌فرض: با SSL → domain، وگرنه both)',
     '  --password-stdin        خواندن رمز مدیر اصلی از ورودی استاندارد (حالت رمز عبور)',
     '  --password <value>      تعیین رمز مدیر اصلی در آرگومان (توصیه نمی‌شود؛ حالت رمز عبور)',
@@ -50,7 +50,7 @@ function printHelp() {
     '  --force                 بازنویسی فایل وضعیت موجود (با احتیاط)',
     '  --force-base-path       هنگام بازنویسی، مسیر جدید تولید شود',
     '',
-    'گزینه‌های activation-code:',
+    'گزینه‌های temp-code:',
     '  --ttl-hours <1-720>     مدت اعتبار کد جدید (پیش‌فرض ۷۲ ساعت)',
     '',
     'گزینه‌های update:',
@@ -133,7 +133,7 @@ function parseTtlHours(value, fallback = DEFAULT_ACTIVATION_TTL_HOURS) {
   if (value === undefined || value === null || value === '') return fallback;
   const hours = Number.parseInt(String(value), 10);
   if (!Number.isInteger(hours) || hours < 1 || hours > 720) {
-    throw new Error('مدت اعتبار کد فعال‌سازی باید بین ۱ تا ۷۲۰ ساعت باشد.');
+    throw new Error('مدت اعتبار کد موقت باید بین ۱ تا ۷۲۰ ساعت باشد.');
   }
   return hours;
 }
@@ -142,10 +142,10 @@ function printActivationLines(lines, activation) {
   lines.push(
     '',
     '🔐 حساب مدیر اصلی هنوز فعال نشده است.',
-    `کد فعال‌سازی موقت: ${activation.code}`,
-    `انقضای کد فعال‌سازی: ${activation.expiresAt} (${activation.ttlHours} ساعت)`,
+    `کد موقت: ${activation.code}`,
+    `انقضای کد موقت: ${activation.expiresAt} (${activation.ttlHours} ساعت)`,
     'برای ورود، لینک بالا را باز کنید؛ در اولین ورود این کد را وارد کنید و نام کاربری و رمز عبور دلخواه خود را برای مدیر اصلی انتخاب کنید.',
-    'این کد فقط یک‌بار قابل استفاده است و فقط هش آن ذخیره می‌شود. برای ساخت کد جدید: sudo proxygate activation-code',
+    'این کد فقط یک‌بار قابل استفاده است و فقط هش آن ذخیره می‌شود. برای ساخت کد جدید: sudo proxygate temp-code',
   );
   return lines;
 }
@@ -178,7 +178,7 @@ async function cmdInit(args) {
       if (first !== second) throw new Error('رمز عبور و تکرار آن یکسان نیستند.');
       password = first;
     } else {
-      throw new Error('رمز عبور را با --password-stdin (یا --password) مشخص کنید؛ یا برای حالت کد فعال‌سازی از --activation استفاده کنید.');
+      throw new Error('رمز عبور را با --password-stdin (یا --password) مشخص کنید؛ یا برای حالت کد موقت از --activation استفاده کنید.');
     }
     password = password.replace(/\r?\n$/, '');
     const passwordError = validatePassword(password);
@@ -278,14 +278,14 @@ async function cmdActivationCode(args) {
   const state = store.load();
   if (!state) throw new Error(`فایل وضعیت پیدا نشد: ${config.stateFile}`);
   if (!ownerActivationRequired(state)) {
-    throw new Error('حساب مدیر اصلی قبلاً فعال شده است و کد فعال‌سازی لازم نیست. برای تغییر رمز، وارد پنل شوید.');
+    throw new Error('حساب مدیر اصلی قبلاً فعال شده است و کد موقت لازم نیست. برای تغییر رمز، وارد پنل شوید.');
   }
   const ttlHours = parseTtlHours(args.ttlHours);
   const activation = issueOwnerActivation(state, { ttlHours });
   store.save();
   const urls = buildLoginUrls(state.settings);
   const lines = [
-    '✅ کد فعال‌سازی موقت جدید ساخته شد (کد قبلی دیگر معتبر نیست).',
+    '✅ کد موقت جدید ساخته شد (کد قبلی دیگر معتبر نیست).',
     ...(urls.length > 0 ? ['', 'لینک ورود:', ...urls.map((item) => `  ${item.label}: ${item.url}`)] : []),
   ];
   printActivationLines(lines, activation);
@@ -359,7 +359,7 @@ async function cmdServe() {
   }
   logger.log?.(`   اینباندهای فعال: ${state.inbounds.filter((item) => item.enabled).length} از ${state.inbounds.length}`);
   if (ownerActivationRequired(state)) {
-    logger.log?.('   🔐 حساب مدیر اصلی در انتظار فعال‌سازی است؛ کد موقت را در اولین ورود وارد کنید (ساخت کد جدید: sudo proxygate activation-code).');
+    logger.log?.('   🔐 حساب مدیر اصلی در انتظار فعال‌سازی است؛ کد موقت را در اولین ورود وارد کنید (ساخت کد جدید: sudo proxygate temp-code).');
   }
   waitForShutdown(app, logger);
 }
@@ -376,9 +376,9 @@ async function cmdInfo() {
   const activation = state.owner && state.owner.activation ? state.owner.activation : null;
   const ownerLines = activationPending
     ? [
-      'وضعیت مدیر اصلی: فعال‌سازی‌نشده (در انتظار ورود کد فعال‌سازی موقت)',
-      `انقضای کد فعال‌سازی: ${activation && activation.expiresAt ? activation.expiresAt : '—'}`,
-      'ساخت کد جدید: sudo proxygate activation-code',
+      'وضعیت مدیر اصلی: فعال‌سازی‌نشده (در انتظار ورود کد موقت)',
+      `انقضای کد موقت: ${activation && activation.expiresAt ? activation.expiresAt : '—'}`,
+      'ساخت کد جدید: sudo proxygate temp-code',
     ]
     : ['وضعیت مدیر اصلی: فعال'];
   const lines = [
@@ -409,7 +409,7 @@ async function cmdValidate() {
   if (ownerActivationRequired(state)) {
     const activation = state.owner && state.owner.activation;
     if (!activation || typeof activation.codeHash !== 'string' || !activation.codeHash.startsWith('scrypt$')) {
-      problems.push('هش کد فعال‌سازی مدیر اصلی موجود نیست؛ با «sudo proxygate activation-code» کد جدید بسازید.');
+      problems.push('هش کد موقت مدیر اصلی موجود نیست؛ با «sudo proxygate temp-code» کد جدید بسازید.');
     }
   } else if (!state.owner || typeof state.owner.passwordHash !== 'string' || !state.owner.passwordHash.startsWith('scrypt$')) {
     problems.push('هش رمز مدیر اصلی موجود نیست.');
@@ -452,7 +452,7 @@ async function main() {
   if (command === 'serve') return cmdServe();
   if (command === 'info') return cmdInfo();
   if (command === 'validate') return cmdValidate();
-  if (command === 'activation-code') return cmdActivationCode(args);
+  if (command === 'temp-code' || command === 'activation-code') return cmdActivationCode(args);
   if (command === 'update') return cmdUpdate(args);
   throw new Error(`دستور ناشناخته: ${command}`);
 }

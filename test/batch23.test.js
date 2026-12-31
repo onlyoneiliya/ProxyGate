@@ -38,7 +38,7 @@ function runCli(args, dataDir, extraEnv = {}) {
 }
 
 function extractCode(output) {
-  const match = /کد فعال‌سازی موقت: ([A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4})/.exec(String(output || ''));
+  const match = /کد موقت: ([A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4})/.exec(String(output || ''));
   return match ? match[1] : '';
 }
 
@@ -65,7 +65,8 @@ test('activation: fresh install code activates the owner, signs in and stores on
   assert.equal(init.status, 0, init.stderr);
   const code = extractCode(init.stdout);
   assert.match(code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/, init.stdout);
-  assert.match(init.stdout, /انقضای کد فعال‌سازی:/);
+  assert.match(init.stdout, /انقضای کد موقت:/);
+  assert.equal(/activation code|کد فعال‌سازی/i.test(init.stdout), false, 'init prints temp code wording only');
 
   const disk0 = readState(dataDir);
   assert.equal(disk0.owner.activated, false);
@@ -73,7 +74,7 @@ test('activation: fresh install code activates the owner, signs in and stores on
   assert.ok(disk0.owner.activation.codeHash.startsWith('scrypt$'));
   assert.ok(Date.parse(disk0.owner.activation.expiresAt) > Date.now() + 71 * 3600 * 1000);
   const diskText0 = fs.readFileSync(path.join(dataDir, 'state.json'), 'utf8');
-  assert.equal(diskText0.includes(code), false, 'plaintext activation code is never stored on disk');
+  assert.equal(diskText0.includes(code), false, 'plaintext temp code is never stored on disk');
   assert.equal(diskText0.includes(code.replace(/-/g, '')), false, 'normalized plaintext code is never stored on disk');
   assert.equal(disk0.settings.loginMode, 'both');
 
@@ -84,9 +85,9 @@ test('activation: fresh install code activates the owner, signs in and stores on
   const meta0 = await client.api('GET', '/api/meta');
   assert.equal(meta0.status, 200);
   assert.equal(meta0.data.activationRequired, true);
-  assert.equal(meta0.data.version, '1.1.2');
+  assert.equal(meta0.data.version, '1.1.3');
 
-  // Normal owner login is blocked until the activation code is used.
+  // Normal owner login is blocked until the temp code is used.
   const blocked = await client.api('POST', '/api/auth/login', { body: { username: 'admin', password: PASSWORD } });
   assert.equal(blocked.status, 409);
   assert.equal(blocked.data.code, 'owner_activation_required');
@@ -161,12 +162,16 @@ test('activation: fresh install code activates the owner, signs in and stores on
   assert.equal(info.stdout.includes('فعال‌سازی‌نشده'), false);
   const validate = runCli(['validate'], dataDir);
   assert.equal(validate.status, 0, validate.stderr);
-  const regenerate = runCli(['activation-code'], dataDir);
+  const regenerate = runCli(['temp-code'], dataDir);
   assert.equal(regenerate.status, 1);
   assert.match(regenerate.stderr, /قبلاً فعال شده/);
+  // `activation-code` stays as a silent alias for the renamed command.
+  const alias = runCli(['activation-code'], dataDir);
+  assert.equal(alias.status, 1);
+  assert.match(alias.stderr, /قبلاً فعال شده/);
 });
 
-test('activation: expired code is rejected and activation-code regenerates a fresh one', async (t) => {
+test('activation: expired code is rejected and temp-code regenerates a fresh one', async (t) => {
   const dataDir = makeTempDir('pg-b23-exp-');
   t.after(() => { try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch { /* ignore */ } });
 
@@ -185,7 +190,7 @@ test('activation: expired code is rejected and activation-code regenerates a fre
   const infoPending = runCli(['info'], dataDir);
   assert.equal(infoPending.status, 0, infoPending.stderr);
   assert.match(infoPending.stdout, /فعال‌سازی‌نشده/);
-  assert.match(infoPending.stdout, /sudo proxygate activation-code/);
+  assert.match(infoPending.stdout, /sudo proxygate temp-code/);
   assert.equal(runCli(['validate'], dataDir).status, 0, 'expired code is still structurally valid');
 
   const env1 = await startTestApp({ dataDir });
@@ -197,10 +202,11 @@ test('activation: expired code is rejected and activation-code regenerates a fre
   await env1.close();
 
   // Regenerate from the CLI (the wrapper stops the service around this call).
-  const regen = runCli(['activation-code', '--ttl-hours', '2'], dataDir);
+  const regen = runCli(['temp-code', '--ttl-hours', '2'], dataDir);
   assert.equal(regen.status, 0, regen.stderr);
   const code2 = extractCode(regen.stdout);
   assert.ok(code2);
+  assert.equal(/activation code|کد فعال‌سازی/i.test(regen.stdout), false, 'temp-code prints temp code wording only');
   assert.notEqual(code2, code1);
   assert.match(regen.stdout, /کد قبلی دیگر معتبر نیست/);
   const disk1 = readState(dataDir);
@@ -266,7 +272,7 @@ test('activation: HTTPS/domain-only sign-in is enforced, with separate rate limi
   assert.equal(limited.status, 429);
   assert.equal(limited.data.code, 'rate_limited');
   assert.equal(env.app.state.audit.filter((a) => a.action === 'auth.owner_activation_failed').length, 3);
-  assert.equal(JSON.stringify(env.app.state).includes(code), false, 'the activation code never reaches state or audit');
+  assert.equal(JSON.stringify(env.app.state).includes(code), false, 'the temp code never reaches state or audit');
 });
 
 test('owner migration: legacy password owners stay activated and backup import accepts activation-mode owners', () => {
@@ -379,6 +385,9 @@ test('cli init: validates activation, login-mode and TTL options', () => {
     assert.equal(res.status, 1);
     assert.match(res.stderr, /دامنه/);
 
+    res = runCli(['temp-code'], makeDir());
+    assert.equal(res.status, 1);
+    assert.match(res.stderr, /فایل وضعیت پیدا نشد/);
     res = runCli(['activation-code'], makeDir());
     assert.equal(res.status, 1);
     assert.match(res.stderr, /فایل وضعیت پیدا نشد/);

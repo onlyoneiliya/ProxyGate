@@ -15,7 +15,7 @@
 #   2) choose the panel port
 #   3) domain (when HTTPS was chosen) -> public IP -> secret base path
 #   4) after installation the summary prints the login link and a temporary
-#      owner activation code; on first sign-in the owner enters that code and
+#      owner temp code; on first sign-in the owner enters the temp code and
 #      chooses their own username and password.
 #
 # The login-method question is skipped when --ssl or --no-ssl is passed (for
@@ -23,7 +23,7 @@
 # asked interactively unless --non-interactive is used.
 #
 # Non-interactive examples:
-#   # HTTPS install, activation-code mode (default when no password is supplied)
+#   # HTTPS install, temp-code mode (default when no password is supplied)
 #   sudo bash scripts/install.sh --non-interactive --port 9443 --ssl \
 #        --domain panel.example.com --public-ip 203.0.113.10 --base-path /pg-my-secret
 #   # IP install with an explicit owner password
@@ -104,8 +104,8 @@ usage() {
   --no-ssl                  غیرفعال‌کردن HTTPS (ورود از طریق IP یا دامنه، بدون HTTPS)
   --login-mode <mode>       روش ورود اولیه: domain، ip یا both (پیش‌فرض: با HTTPS → domain، بدون دامنه → ip، با دامنهٔ بدون SSL → both)
   --password <value>        رمز عبور مدیر اصلی (اختیاری؛ یا متغیر PROXYGATE_OWNER_PASSWORD). اگر مشخص نشود،
-                            نصب‌کننده یک کد فعال‌سازی موقت می‌سازد و مدیر اصلی در اولین ورود نام کاربری و رمز عبور را انتخاب می‌کند.
-  --non-interactive         بدون هیچ پرسشی اجرا شود (بدون --password نیز کد فعال‌سازی موقت ساخته می‌شود)
+                            نصب‌کننده یک کد موقت می‌سازد و مدیر اصلی در اولین ورود نام کاربری و رمز عبور را انتخاب می‌کند.
+  --non-interactive         بدون هیچ پرسشی اجرا شود (بدون --password نیز کد موقت ساخته می‌شود)
   --reset                   وضعیت موجود پنل در /var/lib/proxygate پاک و از نو ساخته شود (خطرناک؛ اینباندها و کاربران حذف می‌شوند)
   --telemt-version <ver>    نسخهٔ Telemt برای دانلود (پیش‌فرض: آخرین نسخه از GitHub، در صورت خطا 3.5.17)
   --upgrade-telemt          دانلود و جایگزینی Telemt حتی اگر از قبل نصب شده باشد
@@ -117,9 +117,9 @@ usage() {
   ۲) پورت پنل
   ۳) دامنه (در صورت انتخاب HTTPS)، IP عمومی و مسیر مخفی پنل
 (اگر --ssl یا --no-ssl بدهید، پرسش روش ورود حذف می‌شود و بقیهٔ مقادیر همچنان در ترمینال پرسیده می‌شوند.)
-پس از نصب، لینک ورود و «کد فعال‌سازی موقت» نمایش داده می‌شود؛ در اولین ورود،
+پس از نصب، لینک ورود و «کد موقت» نمایش داده می‌شود؛ در اولین ورود،
 کد را وارد کنید و نام کاربری و رمز عبور مدیر اصلی را خودتان انتخاب کنید.
-ساخت کد جدید: sudo proxygate activation-code
+ساخت کد جدید: sudo proxygate temp-code
 EOF
 }
 
@@ -450,8 +450,8 @@ collect_settings() {
     LOGIN_MODE="both"
   fi
 
-  # ---- owner credentials: activation code (default) or explicit password --
-  # A fresh install normally creates a temporary activation code; the owner
+  # ---- owner credentials: temp code (default) or explicit password --
+  # A fresh install normally creates a temp code; the owner
   # chooses their username and password on first sign-in. Supplying --password
   # or PROXYGATE_OWNER_PASSWORD keeps the classic password mode.
   if [[ -n "$OWNER_PASSWORD" ]]; then
@@ -760,17 +760,17 @@ init_state() {
   fi
   if [[ "$USE_ACTIVATION" == "yes" ]]; then
     # Default fresh-install mode: no password yet; the owner receives a
-    # temporary activation code and picks credentials on first sign-in.
+    # temp code and picks credentials on first sign-in.
     args+=(--activation)
-    info "راه‌اندازی اولیهٔ پنل (ساخت state.json و کد فعال‌سازی موقت)..."
+    info "راه‌اندازی اولیهٔ پنل (ساخت state.json و کد موقت)..."
     if ! out="$(run_as_app "$port" "$NODE_BIN" "${APP_DIR}/src/cli.js" "${args[@]}" 2>&1)"; then
       printf '%s\n' "$out" >&2
       die "اجرای init ناموفق بود. خروجی بالا را بررسی کنید."
     fi
-    ACTIVATION_CODE="$(printf '%s\n' "$out" | sed -n 's/^کد فعال‌سازی موقت: //p' | head -n 1 || true)"
+    ACTIVATION_CODE="$(printf '%s\n' "$out" | sed -n 's/^کد موقت: //p' | head -n 1 || true)"
     if [[ -z "$ACTIVATION_CODE" ]]; then
       printf '%s\n' "$out" >&2
-      die "کد فعال‌سازی موقت از خروجی init خوانده نشد."
+      die "کد موقت از خروجی init خوانده نشد."
     fi
   else
     args+=(--password-stdin)
@@ -1087,18 +1087,18 @@ main() {
     fi
     printf '\n%s\n' "${C_BOLD}${C_YELLOW}🔐 فعال‌سازی مدیر اصلی (اولین ورود)${C_RESET}"
     if [[ -n "${ACTIVATION_CODE:-}" ]]; then
-      printf '  کد فعال‌سازی موقت: %s\n' "$ACTIVATION_CODE"
+      printf '  کد موقت: %s\n' "$ACTIVATION_CODE"
       printf '  انقضای کد:          %s\n' "${activation_expires_display:-—}"
     else
       printf '  حساب مدیر اصلی از قبل در انتظار فعال‌سازی است؛ کد موقت فقط هنگام ساخت اولیه نمایش داده می‌شود.\n'
     fi
     printf '  لینک ورود را باز کنید، کد بالا را وارد کنید و نام کاربری و رمز عبور دلخواه خود را انتخاب کنید.\n'
-    printf '  ساخت کد جدید (در صورت انقضا یا فراموشی): sudo proxygate activation-code\n'
+    printf '  ساخت کد جدید (در صورت انقضا یا فراموشی): sudo proxygate temp-code\n'
   fi
 
   printf '\n%s\n' "${C_BOLD}نکته‌های مهم${C_RESET}"
   if [[ "$owner_activated" != "true" ]]; then
-    printf '  • کد فعال‌سازی موقت فقط یک‌بار قابل استفاده است و فقط هش آن ذخیره می‌شود؛ پس از اولین ورود، رمز عبور شما نیز فقط به‌صورت هش نگهداری می‌شود.\n'
+    printf '  • کد موقت فقط یک‌بار قابل استفاده است و فقط هش آن ذخیره می‌شود؛ پس از اولین ورود، رمز عبور شما نیز فقط به‌صورت هش نگهداری می‌شود.\n'
   else
     printf '  • رمز مدیر اصلی فقط به‌صورت هش ذخیره شده است؛ آن را در جای امن نگه دارید.\n'
   fi

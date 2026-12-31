@@ -660,11 +660,11 @@
     const activationForm = `
       <div class="login-title">${esc(L('فعال‌سازی مدیر اصلی', 'Activate owner account'))}</div>
       ${notice}
-      <div class="alert alert-info" role="status">${icon('info')}<div>${esc(L('این اولین ورود شماست. کد فعال‌سازی موقت را که پس از نصب دریافت کردید وارد کنید و نام کاربری و رمز عبور دلخواه خود را برای مدیر اصلی انتخاب کنید.', 'This is your first sign-in. Enter the temporary activation code you received after installation and choose the owner username and password.'))}</div></div>
+      <div class="alert alert-info" role="status">${icon('info')}<div>${esc(L('این اولین ورود شماست. کد موقت را که پس از نصب دریافت کردید وارد کنید و نام کاربری و رمز عبور دلخواه خود را برای مدیر اصلی انتخاب کنید.', 'This is your first sign-in. Enter the temp code you received after installation and choose the owner username and password.'))}</div></div>
       <form class="login-form" id="activate-form" data-form="activate-owner" autocomplete="off" novalidate method="post">
         <div class="alert alert-danger hidden" data-role="form-error" role="alert"></div>
         <div class="field">
-          <label for="activate-code">${esc(L('کد فعال‌سازی موقت', 'Temporary activation code'))}</label>
+          <label for="activate-code">${esc(L('کد موقت', 'Temp code'))}</label>
           <input class="input ltr" id="activate-code" name="code" type="text" maxlength="32" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required autofocus>
         </div>
         <div class="field">
@@ -3899,9 +3899,9 @@
 
   function activationErrorMessage(err) {
     const code = err && err.code;
-    if (code === 'invalid_activation_code') return L('کد فعال‌سازی نادرست است.', 'The activation code is incorrect.');
+    if (code === 'invalid_activation_code') return L('کد موقت نادرست است.', 'The temp code is incorrect.');
     if (code === 'activation_expired' || code === 'activation_unavailable') {
-      return L('کد فعال‌سازی منقضی شده یا در دسترس نیست. با دستور «sudo proxygate activation-code» کد جدید بسازید.', 'The activation code has expired or is unavailable. Run "sudo proxygate activation-code" to generate a new one.');
+      return L('کد موقت منقضی شده یا در دسترس نیست. با دستور «sudo proxygate temp-code» کد جدید بسازید.', 'The temp code has expired or is unavailable. Run "sudo proxygate temp-code" to generate a new one.');
     }
     if (code === 'owner_already_activated') return L('حساب مدیر اصلی قبلاً فعال شده است؛ صفحه را تازه کنید و وارد شوید.', 'The owner account is already activated; refresh the page and sign in.');
     if (code === 'invalid_owner_username') {
@@ -3925,7 +3925,7 @@
     const password2 = password2El ? password2El.value : '';
     const minLen = (state.meta && Number(state.meta.minPasswordLength)) || 8;
     if (!code) {
-      showFormError(form, L('کد فعال‌سازی را وارد کنید.', 'Enter the activation code.'));
+      showFormError(form, L('کد موقت را وارد کنید.', 'Enter the temp code.'));
       return;
     }
     if (!username) {

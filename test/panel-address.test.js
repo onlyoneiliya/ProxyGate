@@ -92,7 +92,7 @@ test('panel address: batch 21 UI sources, login requirement and English labels',
   const appSource = fs.readFileSync(path.join(root, 'src', 'static', 'app.js'), 'utf8');
   const i18nSource = fs.readFileSync(path.join(root, 'src', 'static', 'i18n.js'), 'utf8');
   const indexHtml = fs.readFileSync(path.join(root, 'src', 'static', 'index.html'), 'utf8');
-  assert.ok(indexHtml.includes('assets/app.js?v=24') && indexHtml.includes('assets/i18n.js?v=22'), 'batch 24 assets are cache-busted');
+  assert.ok(indexHtml.includes('assets/app.js?v=25') && indexHtml.includes('assets/i18n.js?v=23'), 'batch 25 assets are cache-busted');
 
   // Access page: description sentences and the automatic-SSL tool row are gone.
   const accessStart = appSource.indexOf('function renderAccess(data)');
@@ -302,7 +302,7 @@ test('panel address: path change hands the session cookie over and persists', as
   assert.equal(meta.basePath, '/pg-newpath');
   const page = await httpGet(`${env.baseUrl}/pg-newpath/`);
   assert.equal(page.status, 200);
-  assert.ok(page.text.includes('assets/app.js?v=24'), 'new path serves the panel shell');
+  assert.ok(page.text.includes('assets/app.js?v=25'), 'new path serves the panel shell');
 
   // The existing session (same cookie token) keeps working on the new path.
   client.basePath = '/pg-newpath';

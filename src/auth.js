@@ -208,7 +208,7 @@ function validatePassword(password) {
  * Validates a requested owner username. Returns the normalized value and an
  * error message (or null) so callers can surface a consistent 400 response.
  */
-// Unambiguous alphabet for the one-time owner activation code (no 0/O, 1/I).
+// Unambiguous alphabet for the one-time owner temp code (no 0/O, 1/I).
 const ACTIVATION_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const DEFAULT_ACTIVATION_TTL_HOURS = 72;
 
@@ -247,7 +247,7 @@ function ownerActivationRequired(state) {
 }
 
 /**
- * Issues a fresh temporary activation code for the owner account. Only the
+ * Issues a fresh temp code for the owner account. Only the
  * scrypt hash is stored; the plaintext code is returned once for display.
  */
 function issueOwnerActivation(state, { ttlHours = DEFAULT_ACTIVATION_TTL_HOURS } = {}) {
