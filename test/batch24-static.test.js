@@ -60,7 +60,7 @@ test('batch 24 install: one interactive installer script with separate copyable 
     'sudo proxygate temp-code',
     'sudo proxygate update --check',
     'sudo proxygate update',
-    'sudo proxygate update --version v1.1.3',
+    'sudo proxygate update --version v1.1.4',
     'sudo proxygate update --force',
     'proxygate status',
     'proxygate version',
@@ -72,12 +72,20 @@ test('batch 24 install: one interactive installer script with separate copyable 
   ]) {
     assert.ok(bashBlocks.includes(command), `README has a dedicated single-command copyable block for: ${command}`);
   }
+  const oneLiner = 'curl -fsSL https://raw.githubusercontent.com/onlyoneiliya/ProxyGate/main/scripts/install.sh -o /tmp/proxygate-install.sh && sudo bash /tmp/proxygate-install.sh';
+  for (const command of [oneLiner, `${oneLiner} --ssl`, `${oneLiner} --no-ssl`]) {
+    assert.ok(bashBlocks.includes(command), `README has a one-command install block: ${command}`);
+  }
+  assert.ok(readme.includes('### One-command install') && readme.includes('installs completely with one script; no clone is needed'), 'README documents the standalone one-command install');
+  assert.ok(engine.includes('bootstrap_source()') && engine.includes('bootstrap_source\n  require_source'), 'installer bootstraps the app when run standalone');
+  assert.ok(engine.includes('/releases/latest') && engine.includes('tarball_url') && engine.includes('mktemp -d /tmp/proxygate-src.XXXXXX'), 'installer downloads the latest release tarball into a temp dir');
+  assert.ok(engine.includes('PROXYGATE_VERSION') && engine.includes('cleanup_bootstrap'), 'installer supports a pinned version and cleans the temp dir');
   const nonInteractive = bashBlocks.filter((b) => b.includes('--non-interactive'));
   assert.equal(nonInteractive.length, 2, 'non-interactive examples are split into two separate copyable blocks');
   assert.ok(nonInteractive.some((b) => b.includes('--ssl') && b.includes('--domain')) && nonInteractive.some((b) => b.includes('--no-ssl') && b.includes('PROXYGATE_OWNER_PASSWORD')), 'each non-interactive example has its own block');
   assert.ok(readme.includes('sudo bash scripts/install.sh --ssl') && readme.includes('sudo bash scripts/install.sh --no-ssl'), 'README shows the HTTPS and IP shortcuts');
   assert.ok(readme.includes('It asks you in the terminal') || readme.includes('asks you in the terminal'), 'README explains that the single script asks in the terminal');
-  assert.ok(readme.includes('Every command is in its own block'), 'README explains that every command has its own copy button');
+  assert.ok(readme.includes('Every command below is in its own block'), 'README explains that every command has its own copy button');
 });
 
 test('batch 24 wording: "automatic" is removed from every SSL/HTTPS/certificate label', () => {
@@ -205,12 +213,12 @@ test('batch 24 README: clickable contents shortcuts at the top match every secti
   // The README keeps its English, screenshot and license constraints from batch 23.
   assert.ok((readme.match(/[\u0600-\u06FF]/g) || []).length <= 5, 'README stays English');
   assert.ok(readme.includes('docs/screenshots/dashboard.png') && readme.includes('docs/screenshots/inbounds.png') && readme.includes('docs/screenshots/users.png'), 'README references the three screenshots');
-  assert.ok(readme.includes('--version v1.1.3'), 'README update example uses the current version');
+  assert.ok(readme.includes('--version v1.1.4'), 'README update example uses the current version');
 });
 
 test('batch 24 version and asset cache-busts', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.1.3');
+  assert.equal(pkg.version, '1.1.4');
   const indexHtml = read('src/static/index.html');
   assert.ok(indexHtml.includes('assets/styles.css?v=19'), 'styles cache-bust stays at v=19');
   assert.ok(indexHtml.includes('assets/i18n.js?v=23'), 'i18n cache-bust stays at v=23');

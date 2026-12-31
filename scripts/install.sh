@@ -7,6 +7,10 @@
 # service, the management CLI (proxygate), the SSL helper + sudoers rule, and
 # optionally applies HTTPS for a domain.
 #
+# One-command install (no clone needed; the script downloads the latest release):
+#   curl -fsSL https://raw.githubusercontent.com/onlyoneiliya/ProxyGate/main/scripts/install.sh \
+#     -o /tmp/proxygate-install.sh && sudo bash /tmp/proxygate-install.sh
+#
 # Run from a checkout / extracted archive:
 #   sudo bash scripts/install.sh
 #
@@ -49,6 +53,7 @@ TELEMT_FALLBACK_VERSION="3.5.17"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SRC_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
+BOOTSTRAP_DIR=""
 
 # ------------------------------------------------------------ option defaults
 PANEL_PORT="8080"
@@ -94,6 +99,9 @@ usage() {
 
 استفاده:
   sudo bash scripts/install.sh [گزینه‌ها]
+
+نصب کامل با یک دستور (بدون clone؛ اسکریپت آخرین نسخه را از GitHub می‌گیرد):
+  curl -fsSL https://raw.githubusercontent.com/onlyoneiliya/ProxyGate/main/scripts/install.sh -o /tmp/proxygate-install.sh && sudo bash /tmp/proxygate-install.sh [گزینه‌ها]
 
 گزینه‌ها:
   --port <1-65535>          پورت پنل (پیش‌فرض: 8080)
@@ -236,9 +244,12 @@ valid_password() {
 
 # ------------------------------------------------------------- system checks
 require_root() {
-  [[ "${EUID:-$(id -u)}" -eq 0 ]] || die "این اسکریپت باید با دسترسی root اجرا شود (مثلاً: sudo bash scripts/install.sh)."
+  [[ "${EUID:-$(id -u)}" -eq 0 ]] || die "این اسکریپت باید با دسترسی root اجرا شود (مثلاً: sudo bash /tmp/proxygate-install.sh)."
+}
+
+require_source() {
   # The panel user must not be able to modify the installer source or helper.
-  [[ -f "${SRC_DIR}/src/cli.js" && -f "${SRC_DIR}/package.json" ]] || die "فایل‌های برنامه در «${SRC_DIR}» پیدا نشد. اسکریپت را از پوشهٔ پروژه اجرا کنید."
+  [[ -f "${SRC_DIR}/src/cli.js" && -f "${SRC_DIR}/package.json" ]] || die "فایل‌های برنامه در «${SRC_DIR}» پیدا نشد. اسکریپت را از پوشهٔ پروژه اجرا کنید یا از دستور نصب یک‌خطی استفاده کنید."
   [[ -f "${SRC_DIR}/bin/proxygate-ssl" ]] || die "فایل «bin/proxygate-ssl» پیدا نشد."
   [[ -f "${SRC_DIR}/bin/proxygate" ]] || die "فایل «bin/proxygate» پیدا نشد."
 }
@@ -264,6 +275,62 @@ check_os() {
     aarch64|arm64) ARCH="aarch64" ;;
     *) die "معماری $(uname -m) پشتیبانی نمی‌شود (فقط x86_64 و aarch64)." ;;
   esac
+}
+
+# ------------------------------------------------------- source bootstrapping
+cleanup_bootstrap() {
+  if [[ -n "${BOOTSTRAP_DIR:-}" && -d "$BOOTSTRAP_DIR" ]]; then
+    rm -rf "$BOOTSTRAP_DIR" || true
+  fi
+}
+
+# When this script is run on its own (for example downloaded with curl), the
+# application files are not next to it. Download the latest published release
+# tarball (or PROXYGATE_VERSION=<tag>) into a temporary directory and use it as
+# the source tree. Running from a checkout skips this step.
+bootstrap_source() {
+  if [[ -f "${SRC_DIR}/src/cli.js" && -f "${SRC_DIR}/package.json" && -f "${SRC_DIR}/bin/proxygate" ]]; then
+    return 0
+  fi
+
+  export DEBIAN_FRONTEND=noninteractive
+  if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
+    info "نصب ابزارهای پایه برای دریافت بسته (curl، tar)..."
+    apt-get update -qq >/dev/null
+    apt_install curl ca-certificates tar || die "نصب curl و tar ناموفق بود."
+  fi
+
+  local api="https://api.github.com/repos/onlyoneiliya/ProxyGate"
+  local ref="${PROXYGATE_VERSION:-latest}"
+  local url=""
+  if [[ "$ref" == "latest" ]]; then
+    url="$(curl -fsSL --connect-timeout 15 --max-time 40 "${api}/releases/latest" 2>/dev/null | sed -n 's/.*"tarball_url":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
+    if [[ -z "$url" ]]; then
+      url="${api}/tarball/main"
+    fi
+  else
+    url="${api}/tarball/${ref}"
+  fi
+
+  info "دریافت آخرین نسخهٔ ProxyGate از GitHub..."
+  BOOTSTRAP_DIR="$(mktemp -d /tmp/proxygate-src.XXXXXX)" || die "ساخت پوشهٔ موقت ناموفق بود."
+  trap cleanup_bootstrap EXIT
+  if ! curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 "$url" -o "${BOOTSTRAP_DIR}/src.tar.gz"; then
+    die "دانلود بستهٔ ProxyGate ناموفق بود. اتصال اینترنت سرور را بررسی کنید."
+  fi
+  if ! tar -xzf "${BOOTSTRAP_DIR}/src.tar.gz" -C "$BOOTSTRAP_DIR"; then
+    die "استخراج بستهٔ ProxyGate ناموفق بود."
+  fi
+  local manifest
+  manifest="$(find "$BOOTSTRAP_DIR" -maxdepth 2 -type f -name package.json | head -n 1 || true)"
+  if [[ -z "$manifest" ]]; then
+    die "فایل package.json در بستهٔ دانلودشده پیدا نشد."
+  fi
+  SRC_DIR="$(dirname "$manifest")"
+  if [[ ! -f "${SRC_DIR}/src/cli.js" || ! -f "${SRC_DIR}/bin/proxygate" || ! -f "${SRC_DIR}/bin/proxygate-ssl" ]]; then
+    die "ساختار بستهٔ دانلودشدهٔ ProxyGate کامل نیست."
+  fi
+  ok "بستهٔ ProxyGate دریافت شد (${SRC_DIR##*/})."
 }
 
 # ------------------------------------------------------------- prompt helpers
@@ -874,6 +941,8 @@ main() {
   parse_args "$@"
   require_root
   check_os
+  bootstrap_source
+  require_source
 
   printf '%s\n' "${C_BOLD}ProxyGate — نصب‌کنندهٔ پنل مدیریت پروکسی${C_RESET}"
   printf '%s\n' "  سیستم‌عامل: ${PRETTY_NAME:-$OS_FAMILY} (${ARCH})"

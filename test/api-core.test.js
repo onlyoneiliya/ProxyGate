@@ -87,7 +87,7 @@ test('api: secret base path hides everything else and static assets are served l
   const meta = await client.api('GET', '/api/meta');
   assert.equal(meta.status, 200);
   assert.equal(meta.data.name, 'ProxyGate');
-  assert.equal(meta.data.version, '1.1.3');
+  assert.equal(meta.data.version, '1.1.4');
   assert.equal(meta.data.basePath, env.basePath);
   assert.equal(meta.data.csrfHeader, 'X-Requested-With');
   assert.equal(meta.data.csrfValue, 'ProxyGate');
@@ -315,7 +315,7 @@ test('api: SOCKS5 container + proxy-user lifecycle — traffic, editable upstrea
   assert.equal(dash.data.inbounds[0].users, undefined, 'dashboard summaries never include proxy users');
   assert.deepEqual(dash.data.inbounds[0].userCounts, { total: 1, enabled: 1, blocked: 0 });
   assert.ok(Array.isArray(dash.data.recentAudit));
-  assert.equal(dash.data.system.version, '1.1.3');
+  assert.equal(dash.data.system.version, '1.1.4');
   // Live server resource usage (CPU / RAM / disk) is part of the dashboard payload.
   const resources = dash.data.system.resources;
   assert.ok(resources && typeof resources === 'object');

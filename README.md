@@ -9,6 +9,7 @@ Use these shortcuts to jump straight to any section:
 - [Features](#features)
 - [Requirements](#requirements)
 - [Install](#install)
+  - [One-command install](#one-command-install)
   - [Prepare the server](#prepare-the-server)
   - [Install with a domain (HTTPS)](#install-with-a-domain-https)
   - [Install with the server IP](#install-with-the-server-ip)
@@ -46,19 +47,39 @@ Use these shortcuts to jump straight to any section:
 
 ## Install
 
-ProxyGate has a single installer script, `scripts/install.sh`. It asks you in the terminal how you want to reach the panel and then asks for the remaining values.
+ProxyGate installs completely with one script; no clone is needed.
 
-Every command is in its own block, so the copy button copies just that command.
+### One-command install
+
+Copy this block into the server terminal. It downloads the installer, fetches the latest ProxyGate release from GitHub and installs everything: Node.js 22+, Caddy, the Telemt MTProto engine, the application, the systemd service, the CLI and a temp code for the owner.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/onlyoneiliya/ProxyGate/main/scripts/install.sh -o /tmp/proxygate-install.sh && sudo bash /tmp/proxygate-install.sh
+```
+
+The script asks you in the terminal for the login method (domain with HTTPS or server IP), panel port, domain (when HTTPS), public IP and secret base path.
+
+To skip the first question, append `--ssl` (domain + HTTPS) or `--no-ssl` (server IP) to the same one-liner:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/onlyoneiliya/ProxyGate/main/scripts/install.sh -o /tmp/proxygate-install.sh && sudo bash /tmp/proxygate-install.sh --ssl
+```
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/onlyoneiliya/ProxyGate/main/scripts/install.sh -o /tmp/proxygate-install.sh && sudo bash /tmp/proxygate-install.sh --no-ssl
+```
 
 ### Prepare the server
 
-Run this block once on a fresh server to install Git and fetch the project:
+Alternatively, clone the repository and run the same installer from the checkout. Run this block once on a fresh server to install Git and fetch the project:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
 git clone https://github.com/onlyoneiliya/ProxyGate.git
 cd ProxyGate
 ```
+
+Every command below is in its own block, so the copy button copies just that command.
 
 ### Install with a domain (HTTPS)
 
@@ -143,10 +164,10 @@ sudo proxygate update
 
 `proxygate update` downloads the newest published release, backs up `/opt/proxygate` and the panel state to `/var/backups/proxygate/`, replaces only managed application files, runs the new release's state migration, restarts the `proxygate` service and checks `/api/meta` on the local panel port. If anything fails, application files, state and the service are rolled back automatically. Runtime data, environment files and the Caddy configuration are never overwritten. The last five update backups are kept.
 
-Useful flags: `--version v1.1.3` (specific tag), `--source <tarball-url>`, `--force` (reinstall the same or an older version). For example, install a specific release:
+Useful flags: `--version v1.1.4` (specific tag), `--source <tarball-url>`, `--force` (reinstall the same or an older version). For example, install a specific release:
 
 ```bash
-sudo proxygate update --version v1.1.3
+sudo proxygate update --version v1.1.4
 ```
 
 Or reinstall the current release:

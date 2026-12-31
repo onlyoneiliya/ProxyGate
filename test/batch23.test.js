@@ -85,7 +85,7 @@ test('activation: fresh install code activates the owner, signs in and stores on
   const meta0 = await client.api('GET', '/api/meta');
   assert.equal(meta0.status, 200);
   assert.equal(meta0.data.activationRequired, true);
-  assert.equal(meta0.data.version, '1.1.3');
+  assert.equal(meta0.data.version, '1.1.4');
 
   // Normal owner login is blocked until the temp code is used.
   const blocked = await client.api('POST', '/api/auth/login', { body: { username: 'admin', password: PASSWORD } });
